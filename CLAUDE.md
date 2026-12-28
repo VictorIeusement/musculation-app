@@ -8,6 +8,8 @@ tester. Le déploiement est un `git push` sur `main` (GitHub Pages).
 ## Fichiers
 - `index.html` — toute l'application : styles, données du programme, logique.
 - `sw.js` — service worker, stratégie réseau d'abord avec repli sur le cache.
+  Il ne garde que les fichiers de l'app, jamais une réponse du Worker ni une
+  page d'erreur.
   Le nom du cache (`CACHE`) est à incrémenter si le cache doit être purgé de force.
 - `manifest.webmanifest`, `icone-*.png` — installation sur l'écran d'accueil.
 - `sync/worker.js`, `sync/wrangler.toml` — Worker Cloudflare + KV, déployé
@@ -50,6 +52,12 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    PUT : sinon on écraserait une sauvegarde encore bonne.
    Les séances supprimées laissent leur date dans `DATA.deleted`, que `merge()`
    respecte — sans quoi la copie du serveur les ferait revenir.
+   L'historique n'a pas de plafond : en remettre un effacerait les séances les
+   plus anciennes, ici puis sur le serveur. Le Worker refuse au-delà de 1 Mo,
+   soit environ 200 séances : il faudra compresser l'enveloppe avant.
+   `lireExport()` contrôle un fichier en entier avant que `importData()` ne touche
+   à `DATA`, puis `merge()` réunit : un import n'écrase jamais. Un stockage local
+   illisible est recopié sous `workout:data:illisible` avant toute écriture.
 2 ter. COMPOSITION CORPORELLE — `DATA.body`, une mesure par jour importée d'un
    export de balance. `lireCSV()` devine le séparateur sur la ligne d'entête et
    lui seul découpe (un export français sépare en `;` et écrit ses décimales en
@@ -91,7 +99,12 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    se juge sur la séance entière et à la fin, « trop dur » sur un exercice et
    tout de suite. L'asymétrie est voulue, ne pas la « corriger ». Quand le cran
    de charge retirerait plus de 15 % du poids — inventaire court — c'est une
-   répétition qui part à la place.
+   répétition qui part à la place. Même seuil à la montée (`GRAND_SAUT`) : un
+   cran de plus de 15 % demande `MAX_REPS` répétitions gagnées et se reprend à
+   `repsFloor()`, sinon 9 × 35 kg devenait 8 × 45. Mesure d'attente, en attendant
+   une progression réglée exercice par exercice.
+   Pendant la récupération, `S.i` désigne déjà la suite : « trop dur » passe par
+   `exConcerne()` pour viser l'exercice qui vient de finir.
 3. SON, VIBRATION, VEILLE — `AudioContext` créé au premier geste utilisateur, `wakeLock`.
 4. TIMER — décompte basé sur un horodatage de fin, pour rester juste après une
    mise en arrière-plan. `stop()` exécute la suite du minuteur, `cancel()` le
@@ -159,8 +172,8 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    plage sur l'événement le plus récent, mesure ou séance, et l'axe couvre les
    deux sources, sinon les barres déborderaient du cadre.
    Côté accueil : `nextSession()` choisit la séance mise en avant — le cycle
-   `DATA.nextIdx`, sauf si la semaine en cours est vide, auquel cas on repart de
-   A. `paramsOf()` rend les paramètres réels d'un exercice (séries, répétitions,
+   `DATA.nextIdx`, repris où il s'est arrêté même au changement de semaine : le
+   retour à A chaque lundi écartait la C à deux séances par semaine. `paramsOf()` rend les paramètres réels d'un exercice (séries, répétitions,
    charge ou durée, récup), niveau de difficulté compris.
 
 ## Habillage
