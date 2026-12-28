@@ -14,6 +14,8 @@
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="preload" href="polices/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <style>html,body{margin:0;padding:0;background:#EFF2F1;min-height:100%}</style>
+<script>try{const t=(JSON.parse(localStorage.getItem("workout:appareil"))||{}).theme;
+if(t==="sombre"||(t==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)) document.documentElement.dataset.theme="sombre";}catch(e){}</script>
 </head>
 <body>
 <div id="app"><div id="view"></div></div>
@@ -61,8 +63,21 @@
     --acier:#9AA7A1;           /* la barre dessinée */
     --ambre:#F3B34C;
     --r-fond:#0B4535; --r-ink:#EFF2F1; --r-steel:#BBD6CB; --r-bord:#7FA998; --r-line:#2F6655;
+    --nuit:#14251F; --jour:#FFFFFF;   /* sur l'ambre, les mêmes de jour et de nuit */
     --r:16px;
   }
+  /* Version sombre. Mêmes rôles, mêmes seuils de contraste. Les images 3D gardent
+     leur fond clair : elles deviennent des cartes. */
+  [data-theme=sombre]{
+    color-scheme:dark;
+    --concrete:#0F1114; --concrete-2:#2A2F36; --surface:#1B1E24; --ink:#F0F1F4; --ink-soft:#CDD2DA; --steel:#A3ABB6;
+    --signal:#57E38B; --sur-signal:#0F1114; --choix:#17392A; --sur-choix:#B4F2CD; --hot:#FF8A7E; --line:#2A2F36; --bord:#717A87; --acier:#5C636E;
+    --r-fond:#123021; --r-ink:#F0F1F4; --r-steel:#B3CCBE; --r-bord:#6A967F; --r-line:#2B5240;
+  }
+  html[data-theme=sombre],[data-theme=sombre] body{background:var(--concrete)}
+  [data-theme=sombre] .fig.accueil{margin:0;width:100%;border-radius:var(--r)}
+  [data-theme=sombre] .fig{background:#EFF2F1}
+  .sheet.alarm{--ink:var(--nuit);--surface:var(--jour)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body.fige{overflow:hidden}
   #app,.sheet,#options,#toast{font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
@@ -114,6 +129,19 @@
   .ligne .ch{color:var(--signal);font-weight:600;min-height:44px;padding:0 0 0 12px}
   .ligne.gr b{font-size:20px}
   .ligne .dr strong{color:var(--ink);font-weight:700}
+  .ligne.rempl{grid-template-columns:72px minmax(0,1fr)}
+  .ligne.rempl img{width:72px;height:54px;object-fit:cover;border-radius:10px;background:#EFF2F1}
+  .ligne.rempl .so{display:block}
+  .trois.deuxc{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cherche{width:100%;min-height:52px;margin-top:6px;padding:8px 14px;border:1.5px solid var(--bord);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:17px}
+  .puces{display:grid;grid-template-columns:repeat(4,auto);gap:8px;margin:12px 0 14px}
+  .puces button{min-height:48px;border-radius:12px;border:1.5px solid var(--bord);background:var(--surface);font-size:16px;font-weight:600}
+  .puces button[aria-pressed=true]{background:var(--choix);border-color:var(--signal);color:var(--sur-choix)}
+  .bascule{position:relative;width:52px;height:32px;border-radius:16px;background:var(--bord);transition:background .15s}
+  .bascule::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--surface);transition:transform .15s}
+  [aria-checked=true] .bascule{background:var(--signal)} [aria-checked=true] .bascule::after{transform:translateX(20px)}
+  #view .cinq button{border-color:var(--bord);background:var(--surface)}
+  #view .cinq button[aria-pressed=true]{background:var(--choix);border-color:var(--signal);color:var(--sur-choix)}
   .fin-liste{border-top:1px solid var(--line)}
 
   /* balayage vers la gauche sur une ligne d'historique */
@@ -135,7 +163,7 @@
   .charge .barre{fill:var(--acier)} .charge .bague{fill:var(--ink)} .charge .dq{fill:var(--signal)}
   .charge text{fill:var(--sur-signal);font-size:16px;font-weight:700;text-anchor:middle}
   .sheet .charge .barre{fill:var(--r-bord)} .sheet .charge .bague{fill:var(--r-ink)}
-  .sheet .charge .dq{fill:var(--ambre)} .sheet .charge text{fill:var(--ink)}
+  .sheet .charge .dq{fill:var(--ambre)} .sheet .charge text{fill:var(--nuit)}
   .compo{font-size:18px;font-weight:650}
 
   /* ---------- série ---------- */
@@ -174,7 +202,7 @@
   .t-actions,.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .t-actions button{min-height:48px;border-radius:12px;border:1.5px solid var(--r-bord);font-size:16px;font-weight:600}
   .sheet h2{font-size:27px;font-weight:700;line-height:1.15;margin:2px 0 6px}
-  .sheet .fait{font-size:20px;font-weight:650;margin:22px 0 10px}
+  .sheet .fait{border:0;padding:0;font-size:20px;font-weight:650;margin:22px 0 10px}
   .sheet .gris{color:var(--r-steel);font-size:16px}
   .cinq{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px}
   .cinq button{min-height:56px;border-radius:12px;border:1.5px solid var(--r-bord);font-size:24px;font-weight:700}
@@ -185,7 +213,7 @@
   .sheet.alarm .t-bas{background:var(--ambre)}
   .sheet .solid{background:var(--r-ink);color:var(--r-fond)}
   .sheet .cues li::before{background:var(--r-steel)}
-  .sheet .fig{background:var(--concrete);margin:18px 0 4px}
+  .sheet .fig{background:#EFF2F1;margin:18px 0 4px}
   .sheet .fig img{height:min(27vh,220px);aspect-ratio:auto}
   .taire{display:none;margin-bottom:12px}
   .sheet.alarm{background:var(--ambre);color:var(--ink)}
@@ -344,6 +372,7 @@ function buildLoads(){
   DB=deux.liste; DB_HINT=deux.hint;
   const un=combos(g.dbPlates||[],2,g.dbBar);
   DB_UNI=un.liste; DB_UNI_HINT=un.hint;
+  poserRemplacements();                   // appelé partout où DATA vient de changer
 }
 /* Un exercice à un SEUL haltère peut recevoir tout le sac : il a sa propre
    liste de charges, plus haute et plus fine que celle des exercices à deux. */
@@ -548,6 +577,156 @@ const SEANCES=[...PROGRAM,CORPS];          // les trois du cycle, puis la repris
 const seanceDe=id=>SEANCES.find(p=>p.id===id);
 const appel=(id,nom)=>id==="R"?"Séance de reprise":"Séance "+id+(nom?", "+String(nom).toLowerCase():"");
 
+/* =========================================================
+   1 ter. CATALOGUE ET REMPLACEMENTS
+   Exercices absents du programme de base, tous faisables avec le matériel de la
+   maison. `EQUIV` réunit ceux qui font le même travail : on ne propose de
+   remplacer un exercice que par un autre de son groupe.
+   Un remplacement s'inscrit dans `DATA.repl`, sous « séance|exercice d'origine »,
+   avec sa date. `poserRemplacements()` recompose alors `PROGRAM` à partir de
+   `BASE`, qui ne change jamais : le reste de l'app lit PROGRAM sans rien savoir.
+   Chaque exercice garde ses propres charges et son historique, sous son nom.
+   ========================================================= */
+const CATALOGUE=[
+    {n:"Développé couché haltères", type:"reps", sets:3, reps:10, rest:90, load:"db", def:10,
+     geste:"couche-halteres", mus:"pectoraux", mus2:"triceps, avant des épaules", bref:"Plus d'amplitude, et aucune barre au-dessus de toi.",
+     faire:["Assieds-toi au bout du banc, haltères sur les cuisses, puis allonge-toi en les ramenant à la poitrine.","Pieds à plat, omoplates serrées contre le banc.","Descends en 2 secondes, les coudes un peu plus bas que le banc.","Pousse vers le plafond, au-dessus des épaules."],
+     cues:["Les coudes restent à 45° du buste.","Les poignets restent au-dessus des coudes.","Ne cogne pas les haltères en haut."],
+     stop:"Pour finir, ramène les haltères sur les cuisses. Ne les lâche pas bras ouverts."},
+    {n:"Développé au sol haltères", type:"reps", sets:3, reps:10, rest:75, load:"db", def:10,
+     geste:"sol-halteres", mus:"pectoraux, triceps", mus2:"avant des épaules", bref:"Le sol limite la descente et ménage l'épaule.",
+     faire:["Allonge-toi au sol, genoux pliés, pieds à plat, un haltère dans chaque main.","Place les avant-bras à la verticale, les coudes à 45° du buste.","Pousse jusqu'aux bras tendus.","Redescends jusqu'à poser l'arrière des bras en douceur, marque 1 seconde, puis repars."],
+     cues:["Pose les bras, ne les laisse pas tomber.","Les poignets restent droits, au-dessus des coudes."],
+     stop:"Garde 2 répétitions en réserve : allongé au sol, un haltère trop lourd est difficile à dégager."},
+    {n:"Développé épaules assis haltères", type:"reps", sets:3, reps:10, rest:75, load:"db", def:6,
+     geste:"epaules-assis", mus:"épaules", mus2:"triceps, trapèzes", bref:"Le dossier soutient le dos.",
+     faire:["Redresse le dossier presque à la verticale et cale ton dos dessus.","Monte les haltères à hauteur d'oreilles, coudes un peu en avant.","Pousse au-dessus de la tête, jusqu'aux bras tendus.","Redescends en 2 secondes jusqu'aux oreilles."],
+     cues:["Le bas du dos reste contre le dossier.","Les avant-bras restent verticaux.","Les épaules ne montent pas vers les oreilles en bas."],
+     stop:"Vérifie que le dossier est bien verrouillé avant de t'appuyer."},
+    {n:"Rowing haltères buste penché", type:"reps", sets:3, reps:10, rest:75, load:"db", def:10,
+     geste:"rowing-halteres", mus:"dos", mus2:"biceps, arrière des épaules", bref:"Comme à la barre, chaque bras travaille seul.",
+     faire:["Debout, un haltère dans chaque main, genoux légèrement fléchis.","Recule les fesses et penche le buste, bras pendants.","Tire les coudes vers les hanches en serrant les omoplates.","Bloque 1 seconde, puis redescends jusqu'aux bras tendus."],
+     cues:["Le dos reste plat, le regard au sol devant toi.","Le buste ne se relève pas pendant la série.","Les coudes passent le long du corps."],
+     stop:"Arrête si ton dos s'arrondit."},
+    {n:"Fente arrière haltères", type:"reps", sets:3, reps:8, rest:75, load:"db", def:8, side:true,
+     geste:"fente-arriere", mus:"quadriceps, fessiers", mus2:"arrière des cuisses", bref:"Plus stable que la fente bulgare, sans banc.",
+     faire:["Debout, un haltère dans chaque main, pieds à largeur de hanches.","Recule un pied d'un grand pas, sur la pointe.","Descends jusqu'à ce que le genou arrière soit proche du sol.","Pousse dans le talon avant pour revenir debout. Finis une jambe, puis passe à l'autre."],
+     cues:["Le genou avant suit la direction du pied.","Le buste reste droit, à peine penché.","Garde les pieds écartés, pas sur un fil : l'équilibre est plus facile."]},
+    {n:"Soulevé roumain haltères", type:"reps", sets:3, reps:10, rest:90, load:"db", def:12,
+     geste:"roumain-halteres", mus:"arrière des cuisses, fessiers", mus2:"bas du dos", bref:"Le même geste, sans monter la barre.",
+     faire:["Debout, un haltère dans chaque main, devant les cuisses.","Déverrouille les genoux et recule les fesses.","Laisse descendre les haltères le long des jambes jusqu'à sentir l'étirement.","Remonte en poussant les hanches vers l'avant."],
+     cues:["Les haltères restent près des jambes.","Les genoux ne plient presque pas.","Bloque 1 seconde en bas si la charge te paraît légère."],
+     stop:"Dos plat : au moindre arrondi, remonte."},
+    {n:"Pont fessier haltère", type:"reps", sets:3, reps:15, rest:60, load:"db", def:14, uni:true,
+     geste:"pont-fessier", mus:"fessiers", mus2:"arrière des cuisses", bref:"Au sol, sans barre à installer.",
+     faire:["Allonge-toi au sol, genoux pliés, pieds à plat près des fesses.","Pose un haltère en travers du bassin et tiens-le à deux mains.","Pousse dans les talons jusqu'à aligner épaules, hanches et genoux.","Bloque 2 secondes, fesses serrées, puis redescends."],
+     cues:["Mets une serviette pliée sous l'haltère.","Monte avec les fesses, sans cambrer le bas du dos.","Les genoux restent écartés comme les hanches."],
+     stop:"Vérifie avant chaque série que les disques sont bien serrés."},
+    {n:"Curl marteau", type:"reps", sets:3, reps:12, rest:45, load:"db", def:8,
+     geste:"curl-marteau", mus:"biceps", mus2:"avant-bras", bref:"Les paumes se font face, plus doux pour les poignets.",
+     faire:["Debout, un haltère dans chaque main, les paumes face à face.","Colle les coudes au buste.","Monte les haltères vers les épaules sans tourner les poignets.","Redescends en 3 secondes, jusqu'aux bras tendus."],
+     cues:["Pas d'élan avec les hanches ni le dos.","Les coudes ne partent pas vers l'avant."]},
+    {n:"Extension triceps allongé", type:"reps", sets:2, reps:10, rest:60, load:"db", def:4,
+     geste:"triceps-allonge", mus:"triceps", bref:"Allongé sur le banc, le dos ne travaille pas.",
+     faire:["Allonge-toi sur le banc, un haltère dans chaque main, bras tendus au-dessus des épaules.","Tourne les paumes l'une vers l'autre.","Plie seulement les coudes et descends les haltères de chaque côté de la tête.","Remonte jusqu'aux bras tendus."],
+     cues:["Les bras restent verticaux, seuls les avant-bras bougent.","Les coudes ne s'écartent pas."],
+     stop:"Commence léger : les haltères passent près du visage."},
+    {n:"Mollet une jambe", type:"reps", sets:3, reps:10, rest:40, load:"db", def:8, uni:true, side:true,
+     geste:"mollets-une-jambe", mus:"mollets", bref:"Une jambe à la fois, donc moins de charge à monter.",
+     faire:["Face à un mur, l'avant d'un pied sur une marche stable, une main au mur.","Tiens l'haltère du côté de la jambe qui travaille et plie l'autre jambe.","Descends le talon plus bas que la marche.","Monte le plus haut possible, bloque 1 seconde, puis redescends en 3 secondes. Finis une jambe, puis passe à l'autre."],
+     cues:["Le genou reste tendu, sans forcer.","La main au mur sert à l'équilibre, pas à tirer."],
+     stop:"Vérifie que la marche ne glisse pas."},
+    {n:"Écartement élastique", type:"reps", sets:3, reps:15, rest:40, load:"band",
+     geste:"ecartement-elastique", mus:"arrière des épaules, trapèzes", bref:"Debout, élastique dans les mains, rien à installer.",
+     faire:["Debout, tiens la boucle à deux mains devant toi, à hauteur des épaules.","Garde les bras presque tendus.","Écarte les mains sur les côtés en serrant les omoplates.","Bloque 1 seconde, puis reviens lentement."],
+     cues:["Les épaules restent basses, loin des oreilles.","Le ventre reste serré : ne cambre pas.","Rapproche les mains pour durcir."],
+     stop:"Vérifie que l'élastique n'a pas de fissure."},
+    {n:"Dead bug", type:"reps", sets:3, reps:6, rest:30, load:"bw", side:true,
+     geste:"dead-bug", mus:"abdominaux", mus2:"obliques", bref:"Allongé sur le dos, le bas du dos bien soutenu.",
+     faire:["Allonge-toi sur le dos, bras vers le plafond, genoux pliés au-dessus des hanches.","Plaque le bas du dos au sol.","Tends lentement un bras derrière la tête et la jambe opposée, près du sol.","Reviens, puis change de côté."],
+     cues:["Souffle pendant que tu descends.","Descends moins bas si le dos décolle."],
+     stop:"Si le bas du dos se creuse, raccourcis le mouvement."},
+    {n:"Élévation latérale un bras", type:"reps", sets:3, reps:10, rest:30, load:"db", def:4, uni:true, side:true,
+     geste:"elevations-un-bras", mus:"côté des épaules", mus2:"trapèzes", bref:"Un seul haltère à monter, et plus de contrôle.",
+     faire:["Debout, un haltère dans une main, l'autre bras relâché ou appuyé à un mur.","Garde le coude un peu fléchi.","Monte le bras sur le côté jusqu'à l'horizontale, à peine vers l'avant.","Redescends en 3 secondes. Finis un bras, puis passe à l'autre."],
+     cues:["L'épaule reste basse, loin de l'oreille.","Pas d'élan : si le buste balance, prends plus léger."]}
+];
+const EQUIV=[
+  ["Pousser",["Développé couché","Développé couché haltères","Développé incliné haltères","Développé au sol haltères","Pompes sur poignées","Pompes mains sur le banc"]],
+  ["Pousser",["Développé militaire debout","Développé épaules assis haltères"]],
+  ["Pousser",["Élévations latérales","Élévation latérale un bras"]],
+  ["Pousser",["Extension triceps haltère","Extension triceps allongé"]],
+  ["Tirer",["Rowing barre buste penché","Rowing haltères buste penché","Rowing unilatéral haltère","Rowing haltères sur banc incliné"]],
+  ["Tirer",["Pullover haltère","Rowing unilatéral haltère","Rowing haltères sur banc incliné"]],
+  ["Tirer",["Tirage visage élastique","Oiseau haltères","Écartement élastique"]],
+  ["Tirer",["Curl biceps haltères","Curl marteau"]],
+  ["Jambes",["Squat goblet","Fente bulgare","Fente arrière haltères"]],
+  ["Jambes",["Soulevé de terre roumain","Soulevé roumain haltères"]],
+  ["Jambes",["Hip thrust","Pont fessier haltère"]],
+  ["Jambes",["Mollets debout","Mollet une jambe"]],
+  ["Gainage",["Roue abdominale","Gainage planche","Dead bug","Gainage latéral"]]
+];
+const FAMILLES=["Pousser","Tirer","Jambes","Gainage"];
+const BASE=PROGRAM.map(p=>({id:p.id, ex:p.ex, court:p.court}));     // le programme d'origine, intact
+const FICHES=[...BASE.flatMap(p=>p.ex.filter(e=>e.load!=="none")),...CORPS.ex.filter(e=>e.geste==="pompes-banc"),...CATALOGUE];
+const ficheDe=n=>FICHES.find(e=>e.n===n);
+const familleDe=n=>(EQUIV.find(g=>g[1].includes(n))||[])[0];
+const equivalents=n=>[...new Set(EQUIV.filter(g=>g[1].includes(n)).flatMap(g=>g[1]))].filter(x=>x!==n);
+/* L'exercice `t` tel qu'il s'insère à la place de `e` : ses consignes et ses
+   charges, mais les séries et l'alternance de la place qu'il prend. */
+function mettreA(e,t,sets){
+  const {depuis,duo,s2,bref,...x}=t;
+  return Object.assign(x,{sets:sets||e.sets, place:e.place||e.n},e.duo?{duo:e.duo}:{});
+}
+/* Une alternance se désigne par nom : elle suit l'exercice qui a changé. */
+const relier=ex=>ex.map((e,i)=>{ const s=ex[i+1]; return e.duo&&s&&s.n!==e.duo&&s.place===e.duo?Object.assign({},e,{duo:s.n}):e; });
+function poserRemplacements(){
+  const d=estObjet(DATA.repl)?DATA.repl:{};
+  BASE.forEach((b,i)=>{
+    const p=PROGRAM[i], pris=b.ex.map(e=>e.n);
+    p.ex=relier(b.ex.map(e=>{
+      const r=d[b.id+"|"+e.n], t=estObjet(r)&&r.n&&ficheDe(r.n);
+      if(!t||pris.includes(t.n)) return e;               // jamais deux fois le même dans une séance
+      pris.push(t.n);
+      return mettreA(e,t,nombre(r.sets)&&r.sets>0?Math.min(e.sets,r.sets):0);
+    }));
+    p.court=b.court.map(n=>(p.ex.find(e=>e.place===n)||{n}).n);
+  });
+}
+/* Ce qui peut prendre la place de `e`, sans doubler un exercice déjà là. */
+function remplacants(p,e){
+  const b=ficheDe(e.place||e.n), noms=[...new Set([...(e.place?[e.place]:[]),...equivalents(e.n),...(e.place?equivalents(e.place):[])])];
+  return b?noms.filter(n=>n!==e.n&&!p.ex.some(x=>x.n===n)).map(ficheDe).filter(Boolean):[];
+}
+/* À chaque fois. Un exercice d'un côté puis de l'autre dure plus longtemps : on
+   retire une série plutôt que de dépasser 45 minutes, puis un peu de repos. */
+function remplacer(pid,n,par){
+  const p=PROGRAM.find(q=>q.id===pid), e=p&&p.ex.find(x=>x.n===n); if(!e) return null;
+  const place=e.place||e.n, k=pid+"|"+place, r={n:par===place?null:par, d:Date.now()}, avant=estimate(p);
+  if(!estObjet(DATA.repl)) DATA.repl={};
+  DATA.repl[k]=r; poserRemplacements();
+  if(r.n){
+    const la=()=>p.ex.find(x=>x.n===par), max=Math.max(45,avant);
+    while(estimate(p)>max&&la().sets>2){ r.sets=la().sets-1; poserRemplacements(); }
+    for(let g=0;estimate(p)>max&&g<60;g++){
+      const x=p.ex.filter(q=>q.rest>0&&getRest(pid,q)>restFloor(q)).sort((a,b)=>getRest(pid,b)-getRest(pid,a))[0];
+      if(!x) break; cutRest(pid,x);
+    }
+  }
+  save();
+  return p.ex.find(x=>x.n===par)||null;
+}
+/* Pour cette séance seulement. Le programme ne bouge pas. */
+function remplacerIci(par){
+  const i=S.i, e=S.p.ex[i], t=ficheDe(par); if(!t||S.log.some(l=>l.n===e.n)) return;
+  const neuf=mettreA(e,t,t.side&&!e.side?Math.min(2,e.sets):0), ex=S.p.ex.map(x=>x===e?neuf:x.duo===e.n?Object.assign({},x,{duo:neuf.n}):x);
+  S.p=Object.assign({},S.p,{ex});
+  if(S.v&&Array.isArray(S.v.ex)) S.v=Object.assign({},S.v,{ex:ex.map(({n,sets},j)=>Object.assign({n,sets},S.v.ex[j]&&S.v.ex[j].dur?{dur:S.v.ex[j].dur}:{}))});
+  const o=S.plan[i]=objectif(S.p.id,neuf,S.v&&S.v.leger);
+  S.w[i]=o.w; S.reps[i]=o.r; S.dur[i]=o.d;
+  S.events.push({at:Date.now(), t:"remplace", i, n:neuf.n, quoi:"à la place de "+e.n});
+}
+
 /* durée estimée : travail + récup courante, hors transitions.
    Elle suit les objectifs courants, relevés par le niveau de difficulté,
    et doit rester sous 45 minutes : c'est ce que vérifie raiseLevel(). */
@@ -652,7 +831,7 @@ const ic=(k,t)=>`<svg class="ic" aria-hidden="true" width="${t||22}" height="${t
    2. DONNÉES
    ========================================================= */
 const KEY="workout:data";
-const BLANK={history:[],weights:{},reps:{},dur:{},rest:{},level:{},deleted:{},nextIdx:0,gear:null,cur:null,body:[],bodyFrom:0,tests:[],balanceAt:0,balanceLiee:false};
+const BLANK={history:[],weights:{},reps:{},dur:{},rest:{},level:{},deleted:{},nextIdx:0,repl:{},gear:null,cur:null,body:[],bodyFrom:0,tests:[],balanceAt:0,balanceLiee:false};
 let DATA=JSON.parse(JSON.stringify(BLANK));
 let persistent=true;
 
@@ -711,6 +890,14 @@ async function save(){ DATA.updated=Date.now(); localSave(); syncNow(true); }
    sauf celles supprimées à la main : leur date reste inscrite dans `deleted`,
    sinon la copie de l'autre appareil les ferait revenir. Le reste vient du
    côté modifié le plus récemment. */
+/* Place par place, le choix le plus récent l'emporte. Revenir à l'exercice
+   d'origine est un choix aussi : il garde sa date, avec `n` à null. */
+const replValide=x=>estObjet(x)&&nombre(x.d)&&(x.n==null||typeof x.n==="string")&&(x.sets==null||nombre(x.sets));
+function fusionRepl(a,b){
+  const o={};
+  [a,b].forEach(m=>Object.entries(estObjet(m)?m:{}).forEach(([k,x])=>{ if(replValide(x)&&(!o[k]||x.d>o[k].d)) o[k]=x; }));
+  return o;
+}
 function trimDeleted(d){
   const out={};
   Object.keys(d).sort((x,y)=>y-x).slice(0,200).forEach(k=>out[k]=d[k]);
@@ -724,7 +911,7 @@ function merge(a,b){
   return {
     history:Object.keys(seen).map(k=>seen[k]).sort((x,y)=>y.d-x.d),
     weights:both("weights"), reps:both("reps"), dur:both("dur"), rest:both("rest"), level:both("level"),
-    deleted:trimDeleted(dead),
+    deleted:trimDeleted(dead), repl:fusionRepl(a.repl,b.repl),
     body:fusionCorps(a.body,b.body), tests:fusionTests(a.tests,b.tests),
     bodyFrom:(newer.bodyFrom!=null?newer.bodyFrom:older.bodyFrom)||0,
     gear:newer.gear||older.gear,
@@ -947,6 +1134,7 @@ function lireExport(txt){
   if(d.deleted!=null&&!estObjet(d.deleted)) throw new Error("deleted");
   if(d.body!=null&&!(Array.isArray(d.body)&&d.body.every(m=>estObjet(m)&&nombre(m.d)
      &&["kg","fat","fatpc","muscle","water","bone"].every(c=>m[c]==null||nombre(m[c]))))) throw new Error("body");
+  if(d.repl!=null&&!(estObjet(d.repl)&&Object.values(d.repl).every(replValide))) throw new Error("repl");
   if(d.tests!=null&&!(Array.isArray(d.tests)&&d.tests.every(testValide))) throw new Error("tests");
   ["updated","nextIdx","bodyFrom"].forEach(k=>{ if(d[k]!=null&&!(nombre(d[k])&&d[k]>=0)) throw new Error(k); });
   const g=d.gear, disques=l=>Array.isArray(l)&&l.every(p=>estObjet(p)&&nombre(p.w)&&p.w>0&&nombre(p.n));
@@ -1268,9 +1456,15 @@ function objectif(pid,e,leger){
    et dans l'historique, pour pouvoir la relire telle qu'elle a été faite. */
 function varianteDe(p,v){
   if(!v||!Array.isArray(v.ex)) return p;
-  const ex=v.ex.map(x=>{ const e=estObjet(x)&&p.ex.find(q=>q.n===x.n);
-    return e?Object.assign({},e,{sets:x.sets||e.sets},x.dur?{dur:x.dur}:{}):null; }).filter(Boolean);
+  const ex=v.ex.map(x=>{ const e=estObjet(x)&&(p.ex.find(q=>q.n===x.n)||ficheDe(x.n));
+    return e?Object.assign({},e,{sets:x.sets||e.sets},x.dur?{dur:x.dur}:{},x.duo?{duo:x.duo}:{},x.place?{place:x.place}:{}):null; }).filter(Boolean);
   return ex.length?Object.assign({},p,{ex}):p;
+}
+/* La séance telle qu'elle était quand elle a été faite. Sans liste enregistrée,
+   c'est le programme d'origine, pas celui que des remplacements ont changé depuis. */
+function programmeDu(h){
+  const p=seanceDe(h.id), b=BASE.find(x=>x.id===h.id);
+  return p&&varianteDe(b?Object.assign({},p,{ex:b.ex}):p,h);
 }
 function preparer(p,{leger,court,noms}={}){
   if(p.corps) leger=true;
@@ -1300,6 +1494,8 @@ function audioOn(){
 const MOTIF=[784,784,988,988,1175,1568];
 const ALARME_CYCLES=3, ALARME_PAUSE=3200;
 function sonnerie(){
+  if(prefs.vibre&&navigator.vibrate) navigator.vibrate([320,130,320,130,320,130,700]);
+  if(!prefs.son) return;
   audioOn(); if(!ac) return;
   const t0=ac.currentTime+0.02;
   MOTIF.forEach((f,i)=>{
@@ -1315,7 +1511,6 @@ function sonnerie(){
       o.start(t); o.stop(t+dur);
     });
   });
-  if(navigator.vibrate) navigator.vibrate([320,130,320,130,320,130,700]);
 }
 function alarmeDemarre(){
   alarmeArrete();
@@ -1332,7 +1527,7 @@ function alarmeArrete(){
    s'éteignait pour tout le reste de la séance. */
 async function keepAwake(on){
   try{
-    if(on&&(!wake||wake.released)&&navigator.wakeLock){
+    if(on&&prefs.veille&&(!wake||wake.released)&&navigator.wakeLock){
       wake=await navigator.wakeLock.request("screen");
       wake.addEventListener("release",()=>{ wake=null; });
     }
@@ -1431,6 +1626,7 @@ function saveCur(){
   if(!S) return;
   DATA.cur={idx:S.idx, v:S.v||null, i:S.i, set:S.set, log:S.log, events:S.events,
             w:S.w, reps:S.reps, dur:S.dur, plan:S.plan,
+            ex:S.p.ex.map(({n,sets,dur,duo,place})=>({n,sets,dur,duo,place})),
             ecoule:Date.now()-S.t0, at:Date.now(), reposT0:S.reposT0||0,
             recup:(Timer.running&&!Timer.fired)?Timer.end:0};
   localSave();
@@ -1440,7 +1636,8 @@ function clearCur(){ DATA.cur=null; localSave(); }
 function reprendre(){
   const c=DATA.cur;
   if(!c||c.idx==null) return false;
-  let p=SEANCES[c.idx]&&varianteDe(SEANCES[c.idx],c.v);
+  /* `ex` : la séance telle qu'elle a commencé, même si le programme a changé depuis */
+  let p=SEANCES[c.idx]&&varianteDe(SEANCES[c.idx],Array.isArray(c.ex)?c:c.v);
   /* on ne reprend ni une séance d'un autre programme, ni une séance d'hier */
   /* séance commencée avant que le programme ne change : on la finit telle quelle */
   if(p&&!p.corps&&!c.v&&Array.isArray(c.w)&&c.w.length!==p.ex.length){
@@ -1463,7 +1660,7 @@ function reprendre(){
 
 function startSession(idx,opt){
   audioOn(); keepAwake(true);
-  const v=preparer(SEANCES[idx],opt), p=varianteDe(SEANCES[idx],v);
+  const v=preparer(SEANCES[idx],opt), p=Object.assign({},varianteDe(SEANCES[idx],v));   // une copie : le programme peut changer en route
   /* `plan` fige l'objectif au moment où la séance commence : c'est lui, et non
      les réglages courants, qui sert de référence au récapitulatif. Les relire
      plus tard donnerait une comparaison qui bouge à chaque montée de niveau. */
@@ -1503,6 +1700,7 @@ function validateSet(){
     d:e.type==="time" ? Math.max(1,Timer.ecoule()) : null,
     pw:pl.w, pr:pl.r, pd:pl.d, prest:pl.rest, rest:null
   });
+  corrige=false;
   /* La série suivante repart de l'objectif : sans ça, une série écourtée à 6
      faisait proposer 6 à toutes les autres, et l'historique devenait faux dès
      qu'on validait sans regarder. */
@@ -1545,6 +1743,21 @@ function reculer(){
    En récupération : la série qui vient de finir, corrigeable d'un toucher, puis
    la suite, avec la charge à monter quand elle change. Pendant un effort au
    temps : les consignes, qu'il faut pouvoir lire sans quitter le décompte. */
+/* « Combien aurais-tu pu en faire de plus ? » se demande une fois par exercice,
+   après sa dernière série, et seulement si le nombre visé est atteint : en
+   dessous, on connaît déjà la réponse. Elle s'inscrit dans cette série (`res`,
+   4 pour « 4 ou plus ») et sert au Coach. Deux exercices alternés finissent
+   presque ensemble : la question vient alors pour l'un, puis pour l'autre. */
+let corrige=false;
+function reserveDe(log,ex){
+  return log.slice(-2).reverse().find(l=>{
+    const e=ex.find(x=>x.n===l.n);
+    return e&&l.t==="reps"&&l.load!=="none"&&l.res==null&&l.r>0&&l.r>=(l.pr||0)&&l.set>=e.sets;
+  })||null;
+}
+const phraseRes=v=>v===0?"rien en réserve":v>=4?"4 ou plus en réserve":v+" en réserve";
+const CHOIX_RES=[0,1,2,3,4];
+const boutonsRes=(l,cle)=>`<div class="cinq">${CHOIX_RES.map(v=>`<button data-res="${v}" data-rn="${esc(l.n)}"${cle?` data-d="${cle}"`:""} aria-pressed="${l.res===v}" aria-label="${v===4?"4 ou plus":v} de plus">${v===4?"4+":v}</button>`).join("")}</div>`;
 const phraseObj=(e,i)=>e.type==="time"?duree(S.dur[i]):S.reps[i]+" fois"+(e.load==="bar"||e.load==="db"?" "+fmt(S.w[i])+" kg":"");
 function peindreEnsuite(){
   const n=el("t-next"), e=S&&S.p.ex[S.i];
@@ -1563,7 +1776,14 @@ function peindreEnsuite(){
   }
   const l=S.log[S.log.length-1], meme=!!l&&l.n===e.n, avant=S.log.filter(x=>x.n===e.n).pop();
   let haut="";
-  if(l&&l.t==="reps"){
+  const q=corrige?null:reserveDe(S.log,S.p.ex);
+  if(q){
+    haut=`<div class="fait">${esc(q.n)} terminé</div><p class="gris" style="margin:-6px 0 10px">Combien aurais-tu pu en faire de plus ?</p>${boutonsRes(q)}
+      ${q===l?`<button class="lien" id="corriger">Corriger : ${l.r} répétition${l.r>1?"s":""} faite${l.r>1?"s":""}</button>`:""}`;
+  } else if(l&&l.res!=null&&!corrige){
+    haut=`<div class="fait">${esc(l.n)} terminé</div><p class="gris" style="margin-top:-6px">${l.r} répétition${l.r>1?"s":""} à la dernière série, ${phraseRes(l.res)}.</p>
+      <button class="lien" data-res="" data-rn="${esc(l.n)}">Changer</button>`;
+  } else if(l&&l.t==="reps"){
     const c=Math.max(2,l.r0!=null?l.r0:l.r);
     haut=`<div class="fait">${meme?`Série ${l.set}`:esc(l.n)} : ${l.r} répétition${l.r>1?"s":""} faite${l.r>1?"s":""}</div>
       <div class="cinq">${[c-2,c-1,c,c+1,c+2].map(v=>`<button data-corr="${v}" aria-pressed="${v===l.r}" aria-label="${v} répétitions">${v}</button>`).join("")}</div>
@@ -1651,7 +1871,8 @@ async function finish(){
   const sets=S.log.filter(l=>l.load!=="none").length;
   const entree={coach:{rep:{}}, d:Date.now(), id:S.p.id, name:S.p.name, mins, vol, sets,
                 lvl:levelOf(S.p.id), log:S.log, events:S.events};
-  if(S.v){ entree.ex=S.v.ex; if(S.v.leger) entree.leger=true; if(S.v.court) entree.court=true; }
+  if(S.v||S.p.ex.some(e=>e.place)) entree.ex=S.v?S.v.ex:S.p.ex.map(({n,sets})=>({n,sets}));
+  if(S.v){ if(S.v.leger) entree.leger=true; if(S.v.court) entree.court=true; }
   DATA.history.unshift(entree);
   if(!entree.leger) S.p.ex.forEach((e,i)=>{ if(e.load==="bar"||e.load==="db") DATA.weights[wKey(S.p.id,e)]=S.w[i]; });
   if(!S.p.corps) DATA.nextIdx=(S.idx+1)%PROGRAM.length;   // la reprise ne fait pas avancer le cycle
@@ -1709,8 +1930,8 @@ function progression(){
    passer pour un échec ce qui n'a simplement jamais été noté. Un exercice passé
    n'entre pas non plus dans la moyenne : on peut s'arrêter après le premier. */
 function bilan(h){
-  const base=seanceDe(h.id); if(!base||!h.log) return null;
-  const p=avecAnciens(varianteDe(base,h),h);
+  const base=programmeDu(h); if(!base||!h.log) return null;
+  const p=avecAnciens(base,h);
   const complet=(h.log||[]).some(l=>l.t);
   const ajuste={};
   (h.events||[]).forEach(ev=>{ if(ev.t==="dur") ajuste[ev.n]=true; });
@@ -1773,7 +1994,7 @@ function avecAnciens(p,h){
 }
 function exerciceParNom(n){
   for(const p of PROGRAM){ const e=p.ex.find(x=>x.n===n); if(e) return e; }
-  return CORPS.ex.concat(ANCIENS).find(e=>e.n===n)||null;
+  return CORPS.ex.concat(ANCIENS,FICHES).find(e=>e.n===n)||null;
 }
 function partDe(l){
   if(l.part!=null) return l.part;
@@ -1860,9 +2081,9 @@ const nav=a=>`<nav class="nav" aria-label="Navigation">${[["accueil","haltere","
 const retour=(k,n)=>`<div class="haut"><button class="lien" data-nav="${k}">${ic("retour")}${n}</button></div>`;
 
 let ecran={k:"accueil"};
-const ECRANS={accueil:renderHome, programme:renderProgramme, seance:renderSeance, court:renderCourt, fiche:renderFiche,
+const ECRANS={accueil:renderHome, programme:renderProgramme, seance:renderSeance, court:renderCourt, fiche:renderFiche, remplacer:renderRemplacer, placer:renderPlacer,
               suivi:renderBody, bilan:()=>renderDone(ecran.h,ecran.frais),
-              reglages:renderReglages, gear:renderGear, sauvegarde:renderSauvegarde, balance:renderBalance,
+              reglages:renderReglages, pendant:renderPendant, affichage:renderAffichage, gear:renderGear, sauvegarde:renderSauvegarde, balance:renderBalance,
               coach:renderCoach, pourquoi:renderPourquoi, conseils:renderConseils, tests:renderTests, testsaisie:renderTestSaisie, prudence:renderPrudence};
 /* Un onglet revient toujours à l'accueil. Les autres écrans retiennent d'où l'on
    vient (`de`) et à quelle hauteur (`y`). */
@@ -1907,7 +2128,7 @@ function retourArriere(){
 }
 /* Une synchronisation terminée en fond ne redessine pas un formulaire en cours
    de saisie : ce qu'on y tape serait perdu. */
-function rafraichir(){ if(!S&&!["gear","sauvegarde","bilan","court","testsaisie"].includes(ecran.k)) render(); }
+function rafraichir(){ if(!S&&!["gear","sauvegarde","bilan","court","testsaisie"].includes(ecran.k)&&!(document.activeElement&&document.activeElement.id==="cherche")) render(); }
 
 function listeExos(p,leger,n){
   return vrais(p).slice(0,n).map(e=>`<button class="ligne" data-fiche="${esc(e.n)}"><b>${esc(e.n)}</b><span class="dr">${paramsOf(p.id,e,leger)}</span>${e.duo&&p.ex.some(x=>x.n===e.duo)?`<span class="so">En alternance avec ${esc(e.duo)}</span>`:""}</button>`).join("");
@@ -1980,15 +2201,38 @@ function mois(){
 }
 
 function renderProgramme(){
-  const idx=prochaine(), reprise=SEANCES[idx].corps;
-  view.innerHTML=`
-  <h1 class="page">Programme</h1>
-  <p class="sous">Trois séances, l'une après l'autre. Après C, on repart à A.</p>
+  const idx=prochaine(), reprise=SEANCES[idx].corps, cat=ecran.vue==="catalogue";
+  const haut=`<h1 class="page">Programme</h1>
+  <div class="trois deuxc" style="margin-top:14px"><button data-vue="seances" aria-pressed="${!cat}">Mes séances</button><button data-vue="catalogue" aria-pressed="${cat}">Catalogue</button></div>`;
+  if(cat) return renderCatalogue(haut);
+  view.innerHTML=`${haut}
+  <p class="sous" style="margin-top:14px">Trois séances, l'une après l'autre. Après C, on repart à A.</p>
   <div style="display:flex;flex-direction:column;margin-top:16px">
   ${SEANCES.map((q,i)=>q.corps&&!reprise?"":`<button class="ligne gr"${q.corps?' style="order:-1"':""} data-seance="${i}">
     <b>${esc(appel(q.id,q.name))}</b><span class="dr">${i===idx?`<strong style="color:var(--signal)">La prochaine</strong>`:estimate(q)+" min"}</span>
     <span class="so">${vrais(q).map(e=>esc(e.n)).join(", ")}</span></button>`).join("")}</div>
-  <div class="fin-liste empty">Touche une séance pour la voir en détail ou la commencer. Touche un exercice pour revoir son geste.</div>
+  <div class="fin-liste empty">Touche une séance pour la voir en détail ou la commencer. Touche ensuite un exercice pour revoir son geste ou le remplacer.</div>
+  ${nav("programme")}`;
+}
+
+/* Tous les exercices de l'app, au programme ou non. La recherche ne redessine que
+   la liste, sinon le clavier se refermerait à chaque lettre. */
+const plat=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function listeCatalogue(){
+  const q=plat(ecran.q||"").trim().split(/\s+/), f=ecran.fam||"";
+  const l=FICHES.filter(e=>(!f||EQUIV.some(g=>g[0]===f&&g[1].includes(e.n)))&&q.every(m=>plat(e.n+" "+e.mus).includes(m)));
+  const ou=n=>{ const s=PROGRAM.filter(p=>p.ex.some(e=>e.n===n)).map(p=>p.id); if(CORPS.ex.some(e=>e.n===n)&&!s.length) return "Dans la séance de reprise";
+    return s.length?`Dans ta séance ${s.join(" et ")}`:"Pas dans tes séances"; };
+  return l.length?l.map(e=>`<button class="ligne rempl" data-fiche="${esc(e.n)}"><img src="${imageDe(e.geste,true)}" width="72" height="54" alt="" loading="lazy"><span><b>${esc(e.n)}</b><span class="so">${ou(e.n)}</span></span></button>`).join("")+`<div class="fin-liste"></div>`
+    :`<p class="empty">Aucun exercice à ce nom.</p>`;
+}
+function renderCatalogue(haut){
+  view.innerHTML=`${haut}
+  <label for="cherche" style="display:block;margin-top:18px;font-weight:650">Chercher un exercice ou un muscle</label>
+  <input class="cherche" id="cherche" type="search" autocomplete="off" value="${esc(ecran.q||"")}">
+  <div class="puces">${FAMILLES.map(f=>`<button data-fam="${f}" aria-pressed="${ecran.fam===f}">${f}</button>`).join("")}</div>
+  <div id="liste-cat">${listeCatalogue()}</div>
+  <p class="empty">${FICHES.length} exercices, tous faisables avec ton matériel.</p>
   ${nav("programme")}`;
 }
 
@@ -2041,7 +2285,37 @@ function renderFiche(){
   <div style="margin-top:14px">${figureDe(e)}</div>${muscles(e)}
   ${consignes(e)}
   ${der.length?`<div class="group-h">Tes dernières fois</div>${der.map(({h,s})=>`<div class="ligne"><span class="dr" style="text-align:left">${jour(h.d)}${h.leger?", reprise":""}</span><span class="dr"><strong>${detailSeries(s)}</strong></span></div>`).join("")}`:""}
+  ${S?"":placeDans(e)}
   <a class="video" href="${esc(videoDe(e.n))}" target="_blank" rel="noopener noreferrer" style="margin-top:8px">Chercher une vidéo</a>`;
+}
+/* Depuis une fiche : changer l'exercice s'il est au programme, l'y mettre sinon. */
+function placeDans(e){
+  const la=PROGRAM.filter(p=>p.ex.some(x=>x.n===e.n)), o=ecran.de||{};
+  const p=(o.k==="seance"&&la.find(q=>q===SEANCES[o.i]))||(o.k==="accueil"&&la.find(q=>q===SEANCES[prochaine()]))||la[0];
+  if(o.k==="seance"&&SEANCES[o.i]&&SEANCES[o.i].corps) return "";
+  if(p&&remplacants(p,p.ex.find(x=>x.n===e.n)).length)
+    return `<button class="second" style="margin-top:18px" data-rempl="${esc(e.n)}" data-pid="${p.id}">Remplacer dans la séance ${p.id}</button>`;
+  return !la.length&&placesPour(e.n).length?`<button class="second" style="margin-top:18px" data-placer="${esc(e.n)}">Mettre dans une séance</button>`:"";
+}
+/* Les exercices du programme que `n` peut remplacer. */
+const placesPour=n=>PROGRAM.flatMap(p=>vrais(p).filter(e=>e.n!==n&&remplacants(p,e).some(t=>t.n===n)).map(e=>({p,e})));
+function renderRemplacer(){
+  const p=PROGRAM.find(q=>q.id===ecran.pid), e=p&&p.ex.find(x=>x.n===ecran.n);
+  if(!e){ ecran={k:"programme"}; return renderProgramme(); }
+  view.innerHTML=`<div class="haut"><button class="lien" id="ferme-fiche">${ic("retour")}Retour</button></div>
+  <h1>Remplacer ${esc(e.n)}</h1>
+  <p class="sous" style="margin-bottom:18px">Séance ${p.id}, à chaque fois. Même travail, avec ton matériel. Tes séries déjà faites restent enregistrées.</p>
+  ${lignesRempl(p,e,t=>`data-par="${esc(t.n)}" data-pour="${esc(e.n)}" data-pid="${p.id}"`)}
+  <div class="fin-liste"></div>
+  <p class="empty">Pour changer une seule fois, ouvre Options pendant la séance.</p>
+  <p class="stop" style="font-size:16px">Si une articulation fait mal, arrête. Changer d'exercice ne suffit pas.</p>`;
+}
+function renderPlacer(){
+  view.innerHTML=`<div class="haut"><button class="lien" id="ferme-fiche">${ic("retour")}Retour</button></div>
+  <h1>${esc(ecran.n)}</h1>
+  <p class="sous" style="margin-bottom:18px">À la place de quel exercice ? Tu pourras revenir en arrière.</p>
+  ${placesPour(ecran.n).map(({p,e})=>`<button class="ligne" data-par="${esc(ecran.n)}" data-pour="${esc(e.n)}" data-pid="${p.id}"><b>${esc(e.n)}</b><span class="dr">Séance ${p.id}</span></button>`).join("")}
+  <div class="fin-liste"></div>`;
 }
 /* « 10, 10, 9 à 30 kg », ou charge par charge si elle a changé en route. */
 function detailSeries(s){
@@ -2105,11 +2379,28 @@ function ouvrirOptions(){
     ${S.i||S.set>1?`<button class="ligne" id="prev"><b>Revenir à la série précédente</b><span class="so">Elle sera à refaire.</span></button>`:""}
     ${e.load==="none"?"":`<button class="ligne" id="soft-opt"><b>${repos?"C'était trop dur":"C'est trop dur"}</b><span class="so">Allège ${esc(e.n)}${S.v&&S.v.leger?", pour cette séance.":", dès maintenant et pour les prochaines fois."}</span></button>`}
     <button class="ligne" id="hard"><b>C'est trop facile</b><span class="so">${S.p.corps?"Une répétition de plus, pour cette séance.":S.v&&S.v.leger?"Reprend tes charges d'avant pour la suite de la séance.":"Monte la séance d'un cran."}</span></button>
+    ${!mou&&!S.log.some(l=>l.n===curEx().n)&&remplacants(S.p,curEx()).length?`<button class="ligne" id="remplace"><b>Remplacer ${esc(curEx().n)}</b><span class="so">Un autre exercice, pour le même travail.</span></button>`:""}
     <button class="ligne" id="skip"><b>${mou?"Passer cette étape":"Passer "+esc(curEx().n)}</b></button>
     <button class="ligne hot" id="quit"><b>Arrêter la séance</b><span class="so">Tu pourras enregistrer ce qui est fait.</span></button></div>`;
   options.classList.remove("hidden"); view.inert=sheet.inert=true; el("opt-ferme").focus();
 }
-function fermerOptions(){ options.classList.add("hidden"); options.innerHTML=""; sheet.inert=false; view.inert=!sheet.classList.contains("hidden"); }
+/* Remplacer sans quitter la séance : la liste s'ouvre dans le même panneau, donc
+   aussi pendant une récupération. */
+let pourToujours=false;
+function ouvrirRemplacer(){
+  const e=curEx(), p=S.p;
+  options.innerHTML=`<div>
+    <div class="haut"><span style="font-size:20px;font-weight:650;color:var(--ink)">Remplacer</span><button class="lien" id="opt-ferme">Fermer</button></div>
+    <p class="empty" style="padding:0 0 10px">${esc(e.n)}. Même travail, avec ton matériel.</p>
+    ${p.corps?"":`<div class="trois deuxc" style="margin-bottom:14px"><button data-duree="0" aria-pressed="${!pourToujours}">Cette séance</button><button data-duree="1" aria-pressed="${pourToujours}">À chaque fois</button></div>`}
+    ${lignesRempl(p,e,x=>`data-ici="${esc(x.n)}"`)}
+    <p class="stop" style="font-size:16px">Si une articulation fait mal, arrête. Changer d'exercice ne suffit pas.</p></div>`;
+  el("opt-ferme").focus();
+}
+const lignesRempl=(p,e,attr)=>remplacants(p,e).map(t=>{ const x=mettreA(e,t);
+  return `<button class="ligne rempl" ${attr(t)}><img src="${imageDe(t.geste,true)}" width="72" height="54" alt="" loading="lazy"><span><b>${esc(t.n)}</b>
+    <span class="so">${t.n===e.place?"L'exercice d'origine. ":""}${esc(t.bref||"Travaille : "+t.mus+".")}</span><span class="so">${t.type==="time"?paramsOf(p.id,x).replace(/^\d+ × /,""):`${objectif(p.id,x).r} répétitions${x.side?" par côté":""}${chargeCourte(x,objectif(p.id,x))?", "+chargeCourte(x,objectif(p.id,x)):""}`}</span></span></button>`; }).join("");
+function fermerOptions(){ pourToujours=false; options.classList.add("hidden"); options.innerHTML=""; sheet.inert=false; view.inert=!sheet.classList.contains("hidden"); }
 
 /* =========================================================
    Suivi corporel : trois petits graphiques plutôt qu'un seul.
@@ -2404,7 +2695,44 @@ function renderReglages(){
   ${l("gear","Mon matériel",`Barre de ${fmt(g.bar)} kg, charges de ${fmt(BAR[0])} à ${fmt(BAR[BAR.length-1])} kg. Haltères jusqu'à ${fmt(DB[DB.length-1])} kg chacun.`)}
   ${l("sauvegarde","Sauvegarde",sy?(DATA.syncedAt?"En ligne et chiffrée, le "+quand(DATA.syncedAt)+".":"En ligne, jamais faite pour l'instant."):"Sur ce téléphone seulement.")}
   ${l("balance","Balance",DATA.balanceLiee?"Withings connectée"+(DATA.balanceAt?", dernier relevé le "+quand(DATA.balanceAt):"")+".":"Pas connectée. Tu peux aussi importer un fichier.")}
+  ${l("pendant","Pendant la séance",enClair())}
+  ${l("affichage","Affichage",{clair:"Clair. Tu peux passer en sombre.",sombre:"Sombre.",auto:"Comme le téléphone."}[prefs.theme])}
   <div class="fin-liste"></div>
+  ${nav("reglages")}`;
+}
+/* Son, vibration, écran et thème : des préférences de cet appareil. Elles ne
+   partent ni dans la sauvegarde ni dans l'export. */
+const PREFS_KEY="workout:appareil";
+const prefs={son:true,vibre:true,veille:true,theme:"clair"};
+try{ const p=JSON.parse(localStorage.getItem(PREFS_KEY)); if(estObjet(p)){
+  ["son","vibre","veille"].forEach(k=>{ if(typeof p[k]==="boolean") prefs[k]=p[k]; }); if(["clair","sombre","auto"].includes(p.theme)) prefs.theme=p.theme; } }catch(e){}
+function ecrirePrefs(){ try{ localStorage.setItem(PREFS_KEY,JSON.stringify(prefs)); }catch(e){} poserTheme(); }
+const nuit=matchMedia("(prefers-color-scheme:dark)");
+function poserTheme(){
+  document.documentElement.dataset.theme=prefs.theme==="sombre"||(prefs.theme==="auto"&&nuit.matches)?"sombre":"clair"; teinte();
+}
+nuit.addEventListener("change",poserTheme);
+function enClair(){
+  const o=[prefs.son&&"son",prefs.vibre&&"vibration",prefs.veille&&"écran allumé"].filter(Boolean).join(", ");
+  return o?o[0].toUpperCase()+o.slice(1)+".":"Ni son, ni vibration, ni écran allumé.";
+}
+function renderPendant(){
+  const l=(k,n,t)=>`<button class="ligne" role="switch" aria-checked="${prefs[k]}" data-pref="${k}"><b>${n}</b><span class="bascule" aria-hidden="true"></span><span class="so">${t}</span></button>`;
+  view.innerHTML=`${retour("reglages","Réglages")}<h1>Pendant la séance</h1>
+  <p class="sous" style="margin-bottom:18px">Ces choix valent pour ce téléphone.</p>
+  ${l("son","Son","Sonne à la fin du repos et des exercices au temps.")}
+  ${l("vibre","Vibration","En même temps que le son.")}
+  ${l("veille","Écran allumé","Le téléphone ne se met pas en veille pendant la séance.")}
+  <div class="fin-liste"></div>
+  ${prefs.son||prefs.vibre?"":`<p class="stop">Sans son ni vibration, seul l'écran ambre annonce la fin du repos.</p>`}
+  <button class="second" id="essai-son" style="margin-top:14px"${prefs.son||prefs.vibre?"":" disabled"}>Essayer</button>
+  ${nav("reglages")}`;
+}
+function renderAffichage(){
+  view.innerHTML=`${retour("reglages","Réglages")}<h1>Affichage</h1>
+  <p class="sous" style="margin-bottom:18px">Ce choix vaut pour ce téléphone.</p>
+  <div class="trois">${[["clair","Clair"],["sombre","Sombre"],["auto","Auto"]].map(([k,t])=>`<button data-mode="${k}" aria-pressed="${prefs.theme===k}">${t}</button>`).join("")}</div>
+  <p class="empty" style="margin-top:8px">Auto suit le réglage du téléphone.</p>
   ${nav("reglages")}`;
 }
 
@@ -2524,10 +2852,14 @@ const TENU_REPOS=0.75, CHUTE=0.75, REPOS_PLUS=15;
 
 /* Toutes les séries prévues, au moins à l'objectif et à la charge prévue. */
 function tenu(h,e){
-  const s=seriesDe(h,e.n), v=varianteDe(seanceDe(h.id),h).ex.find(x=>x.n===e.n);
+  const s=seriesDe(h,e.n), v=programmeDu(h).ex.find(x=>x.n===e.n);
   return !!v&&s.length>=v.sets&&s.every(l=>{ const [k,p]=mesureDe(l);
     return l[p]!=null&&(l[k]||0)>=l[p]-(k==="d"?1:0)&&(l.w||0)>=(l.pw||0); });
 }
+/* Ce qu'il restait à la dernière série, si la question a eu une réponse. */
+function finDe(h,n){ const s=seriesDe(h,n), l=s[s.length-1]; return l&&l.res!=null?l.res:null; }
+/* Une hausse demande une répétition en réserve, deux quand la barre est au-dessus de soi. */
+const RESERVE_MINI=e=>e.load==="bar"&&/Développé/.test(e.n)?2:1, RESERVE_LARGE=3;
 function reposDe(s){
   const u=s.filter(l=>l.rest>0&&l.prest>0); if(!u.length) return null;
   const fait=Math.round(moyenneDe(u,"rest")), prevu=Math.round(moyenneDe(u,"prest"));
@@ -2572,6 +2904,8 @@ function retenir(h){
       out.push({t:`${bas.n} : ${detailSeries(s)}`,
         x:`Objectif : ${bas.cible}.`+(r&&r.court?` Tu as repris après ${r.fait} s au lieu de ${r.prevu}.`:"")});
     }
+    const bout=faits.find(l=>finDe(h,l.n)===0);
+    if(out.length<3&&bout) out.push({t:`${bout.n} : tu étais au bout`,x:"Le nombre visé est atteint, sans réserve. On garde la même charge."});
     const r=reposDe((h.log||[]).filter(l=>l.load!=="none"));
     if(out.length<3&&r&&r.court) out.push({t:"Repos un peu courts",x:`${r.fait} s en moyenne, pour ${r.prevu} prévues.`});
   }
@@ -2628,7 +2962,7 @@ function propositions(h0){
       return `${e.n} : ${x.type==="time"?x.dur+" s":x.reps+" répétitions"}${x.load==="bar"||x.load==="db"?" à "+fmt(x.def)+" kg":""}.`; });
     if(haut&&h.avis==="dur") neuf({cle:"palier",sens:"bas",ap:false,titre:"Redescendre d'un petit cran",quoi:"Tu reprends les charges de la première séance de reprise.",
       raison:"Tu as trouvé la séance trop dure.",deduit:"La reprise sert à réhabituer le corps. Une séance facile compte autant.",lignes});
-    else if(!haut&&h.avis!=="dur"&&(h.avis==="facile"||(recents.length>=2&&!recents.some(x=>x.avis==="dur")&&faits.length>=4&&faits.filter(e=>!tenu(h,e)).length<2)))
+    else if(!haut&&h.avis!=="dur"&&(h.avis==="facile"||(recents.length>=2&&!recents.some(x=>x.avis==="dur")&&faits.length>=4&&faits.filter(e=>!tenu(h,e)).length<2&&!faits.some(e=>finDe(h,e.n)===0))))
       neuf({cle:"palier",sens:"haut",ap:true,titre:"Monter d'un petit cran",quoi:"Rowing sur banc à 8 kg par haltère, squat goblet à 12 kg.",
         raison:h.avis==="facile"?"Tu as trouvé la séance trop facile.":"Tes séances de reprise passent bien.",
         deduit:"Ton corps se réhabitue. Garde quand même 3 ou 4 répétitions en réserve.",lignes});
@@ -2669,9 +3003,12 @@ function propositions(h0){
     if((e.load==="bar"||e.load==="db")&&getW(p.id,e)!==s[s.length-1].w) return;
     const prec=DATA.history.slice(1).find(x=>x.id===h.id&&!x.leger&&!x.court&&seriesDe(x,e.n).length);
     const deux=!h.court&&prec&&tenu(prec,e)&&(seriesDe(prec,e.n)[0].w||0)===(s[0].w||0);
-    if(!deux&&h.avis!=="facile") return;
-    haut.push(()=>propEx(p,e,"haut",deux?"Toutes tes séries sont réussies, deux séances de suite.":"Toutes tes séries sont réussies, et tu as trouvé la séance trop facile.",
+    const res=finDe(h,e.n), large=res!=null&&res>=RESERVE_LARGE;
+    if(res!=null&&res<RESERVE_MINI(e)) return;       // réussi, mais au bout : on consolide
+    if(!deux&&!large&&h.avis!=="facile") return;
+    haut.push(()=>propEx(p,e,"haut",large?`Toutes tes séries sont réussies, et tu aurais pu en faire ${res>=4?"4 ou plus":res} de plus.`:deux?"Toutes tes séries sont réussies, deux séances de suite.":"Toutes tes séries sont réussies, et tu as trouvé la séance trop facile.",
       "Tu as de la marge. On gagne des répétitions d'abord. Une fois en haut, la charge monte et les répétitions redescendent.",()=>levelUp(p.id,[e.n])));
+    if(large) haut.unshift(haut.pop());              // la marge la plus nette passe devant
   });
   const place=(sens,n)=>n-out.filter(x=>x.sens===sens).length;
   bas.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).filter(x=>!rep[x.cle]).slice(0,Math.max(0,place("bas",1))).forEach(neuf);
@@ -2798,7 +3135,7 @@ function renderPourquoi(){
   view.innerHTML=`<div class="haut"><button class="lien" id="ferme-fiche">${ic("retour")}Retour</button></div>
   <h1>${esc(x.titre)}</h1><p class="texte">${esc(x.quoi)}</p>
   ${u.length?`<div class="group-h">${u.length>1?"Tes deux dernières séances":"Ta dernière séance"}</div>${u.map(q=>{ const s=seriesDe(q,x.n), r=reposDe(s);
-    return `<div class="ligne"><b>${detailSeries(s)}</b><span class="dr">${jour(q.d)}</span>${r?`<span class="so">Repos : ${r.fait} s en moyenne, pour ${r.prevu} prévues</span>`:""}</div>`; }).join("")}`:""}
+    return `<div class="ligne"><b>${detailSeries(s)}</b><span class="dr">${jour(q.d)}</span>${r?`<span class="so">Repos : ${r.fait} s en moyenne, pour ${r.prevu} prévues${finDe(q,x.n)!=null?". À la fin, "+phraseRes(finDe(q,x.n)):""}</span>`:""}</div>`; }).join("")}`:""}
   <div class="group-h">Ce que j'en déduis</div><p class="texte" style="margin:0">${esc(x.raison)} ${esc(x.deduit)}</p>
   <div class="group-h">Ce qui change</div>${(x.n?[`${x.n} : ${x.quoi[0].toLowerCase()+x.quoi.slice(1)}`]:[]).concat(x.lignes||[]).map(l=>`<p class="texte" style="margin:0 0 8px">${esc(l)}</p>`).join("")}
   ${x.etat?`<button class="second" style="margin-top:16px" data-prop="${esc(x.cle)}" data-d="${h.d}" data-etat="">${x.etat==="ok"?"Annuler ce changement":"Changer d'avis"}</button>`:boutonsProp(h,x)}`;
@@ -2881,7 +3218,7 @@ function renderDone(d,frais=true){
       return `<div class="bl">
         <div class="bh"><span class="bn">${esc(l.n)}${l.ajuste?` <em>(ajusté)</em>`:""}</span>
           <span class="bt${!muet&&t!=null&&t>=100?" ok":""}">${muet||t==null?"-":t+" %"}</span></div>
-        ${l.vide&&b.complet?"":`<div class="bc">objectif ${esc(l.cible)}</div>`}<div class="bd">${esc(fait)}</div></div>`;}).join("")}</div>`:""}
+        ${l.vide&&b.complet?"":`<div class="bc">objectif ${esc(l.cible)}</div>`}<div class="bd">${esc(fait)}${finDe(d,l.n)!=null?", "+phraseRes(finDe(d,l.n)):""}</div></div>`;}).join("")}</div>`:""}
     ${b&&b.ajustes?`<p class="empty">${b.ajustes} exercice${b.ajustes>1?"s":""} allégé${b.ajustes>1?"s":""} en séance : ça ne compte pas comme un manque.</p>`:""}
     ${b&&!b.complet?`<p class="empty">Cette séance a été enregistrée avant que l'objectif ne soit inscrit série par série : la comparaison est reconstituée à partir de la première série de chaque exercice.</p>`:""}
     ${corps!=null?`<p class="empty">Le poids du corps est une estimation : environ deux tiers du corps aux pompes, un peu moins de la moitié aux dips sur banc. Il est compté à part.</p>`:""}`;
@@ -2893,12 +3230,14 @@ function renderDone(d,frais=true){
     <button class="lien hot" data-delh="${d.d}" style="margin-top:16px">Supprimer cette séance</button>`;
     return;
   }
-  const s=SEANCES[prochaine()];
+  /* la séance s'est finie sans récupération : la question vient ici */
+  const s=SEANCES[prochaine()], pr=programmeDu(d), dernier=pr&&reserveDe(d.log||[],pr.ex);
   view.innerHTML=`
   <h1 class="grand" style="padding-top:32px;margin:0">C'est fait.</h1>
   <p class="sous">${d.mins} minute${d.mins>1?"s":""}, ${pl(n,"exercice")}</p>
   <div class="group-h" style="margin-top:24px">Comment c'était ?</div>
   <div class="trois">${[["facile","Trop facile"],["bien","Bien"],["dur","Trop dur"]].map(([k,t])=>`<button data-avis="${k}" aria-pressed="${d.avis===k}">${t}</button>`).join("")}</div>
+  ${dernier?`<div class="group-h">${esc(dernier.n)}</div><p class="empty" style="padding:0 0 8px">Combien aurais-tu pu en faire de plus, à la dernière série ?</p>${boutonsRes(dernier,d.d)}`:""}
   <div class="group-h">Ce que je retiens</div>${blocPoints(retenir(d))}
   ${blocSuite(d)}
   <div class="group-h">${titreMois()}</div>${mois()}
@@ -3001,6 +3340,25 @@ function surClic(ev){
     toast(etat==="ok"?"C'est noté pour la prochaine fois":etat?"Rien ne change":"Réponse annulée");
     return ecran.k==="pourquoi"&&etat?revenir():render();
   }
+  if(b.dataset.res!=null){                             // pendant la récupération, ou à la fin pour la dernière série
+    const h=b.dataset.d?DATA.history.find(x=>x.d===+b.dataset.d):null, log=h?h.log:S?S.log:[];
+    const l=log.slice().reverse().find(x=>x.n===b.dataset.rn); if(!l) return;
+    if(b.dataset.res==="") delete l.res; else l.res=+b.dataset.res;
+    if(h){ h.maj=Date.now(); save(); return render(); }
+    saveCur(); return peindreEnsuite();
+  }
+  if(b.dataset.vue){ ecran.vue=b.dataset.vue; ecran.q=""; return render(); }
+  if(b.dataset.fam!=null){ ecran.fam=ecran.fam===b.dataset.fam?"":b.dataset.fam; return render(); }
+  if(b.dataset.rempl!=null) return aller("remplacer",{n:b.dataset.rempl,pid:b.dataset.pid});
+  if(b.dataset.placer!=null) return aller("placer",{n:b.dataset.placer});
+  if(b.dataset.par!=null){
+    const e=remplacer(b.dataset.pid,b.dataset.pour,b.dataset.par);
+    if(e) toast(`${e.n}, dans la séance ${b.dataset.pid}`);
+    return aller("seance",{i:SEANCES.findIndex(p=>p.id===b.dataset.pid),de:{k:"programme"}});
+  }
+  if(b.dataset.pref){ prefs[b.dataset.pref]=!prefs[b.dataset.pref]; ecrirePrefs(); return render(); }
+  if(b.dataset.mode){ prefs.theme=b.dataset.mode; ecrirePrefs(); return render(); }
+  if(b.id==="essai-son"){ alarmeArrete(); return sonnerie(); }
   if(b.id==="t-save") return noterTests();
   if(b.dataset.bilan){
     const h=DATA.history.find(x=>x.d===+b.dataset.bilan);
@@ -3021,8 +3379,18 @@ function surClic(ev){
   if(b.id==="soft"||b.id==="soft-opt"){ fermerOptions(); return plusDur(); }
   if(b.dataset.corr!=null){
     const l=S.log[S.log.length-1];
-    if(l){ l.r=+b.dataset.corr; saveCur(); peindreEnsuite(); }
+    if(l){ l.r=+b.dataset.corr; delete l.res; corrige=false; saveCur(); peindreEnsuite(); }
     return;
+  }
+  if(b.id==="corriger"){ corrige=true; return peindreEnsuite(); }
+  if(b.id==="remplace") return ouvrirRemplacer();
+  if(b.dataset.duree!=null){ pourToujours=b.dataset.duree==="1"; return ouvrirRemplacer(); }
+  if(b.dataset.ici!=null){
+    const e=curEx(), pid=S.p.id, toujours=pourToujours&&!S.p.corps;
+    fermerOptions(); remplacerIci(b.dataset.ici);
+    if(toujours){ const vu=PROGRAM.find(q=>q.id===pid).ex.find(x=>x.n===e.n); if(vu) remplacer(pid,e.n,b.dataset.ici); }
+    toast(curEx().n+(toujours?", à chaque fois":", pour cette séance"));
+    render(); return Timer.done?undefined:scrollTo(0,0);
   }
   if(b.id==="go"){
     /* Un minuteur tourne : la récupération n'est pas finie, ou l'exercice au
@@ -3069,6 +3437,7 @@ function surClic(ev){
   }
 }
 [view,sheet,options].forEach(z=>z.addEventListener("click",surClic));
+view.addEventListener("input",ev=>{ if(ev.target.id==="cherche"){ ecran.q=ev.target.value; el("liste-cat").innerHTML=listeCatalogue(); } });
 document.addEventListener("click",aligner);
 options.addEventListener("click",ev=>{ if(ev.target===options) fermerOptions(); });
 document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&!options.classList.contains("hidden")) fermerOptions(); });
@@ -3287,7 +3656,7 @@ document.addEventListener("visibilitychange",()=>{
    8. DÉMARRAGE
    ========================================================= */
 (async()=>{
-  await load();
+  await load(); poserTheme();
   const reprise=reprendre();
   render();
   if(reprise) toast("Séance reprise là où tu t'étais arrêté");

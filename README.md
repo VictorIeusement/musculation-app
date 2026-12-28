@@ -44,6 +44,17 @@ séances « tout le corps », de 25 minutes environ. Rien de tout ça ne modifie
 réglages ni le cycle A, B, C. « Mes
 charges d'avant » permet de refuser.
 
+**Catalogue et remplacements.** L'onglet Programme liste tous les exercices de
+l'app. Chacun peut en remplacer un autre qui fait le même travail, pour une séance
+(Options, pendant la séance) ou à chaque fois. Les charges et l'historique suivent
+le nom de l'exercice : revenir à l'ancien retrouve tout.
+
+**Combien aurais-tu pu en faire de plus ?** La question vient après la dernière
+série d'un exercice, si le nombre visé est atteint. Le Coach s'en sert.
+
+**Réglages du téléphone.** Son, vibration, écran allumé, version sombre : ces choix
+restent sur l'appareil.
+
 **J'ai 15 minutes.** Trois exercices, deux séries, échauffement court. Chaque
 exercice peut se changer, et la séance compte dans le cycle.
 
@@ -129,7 +140,7 @@ changer une demande d'incrémenter `CACHE` dans `sw.js`.
 ## Élastique, sans rien à accrocher
 
 Aucun exercice ne suppose un point d'ancrage dans la pièce : c'est le corps qui
-tend l'élastique. Il ne reste qu'un exercice à la bande, le tirage visage :
+tend l'élastique. Au programme, un seul exercice utilise la bande, le tirage visage :
 assis au sol, jambes tendues, la boucle passée autour des deux pieds, et le
 tirage vers le front. Raccourcir la prise durcit l'exercice — c'est le réglage
 de charge de l'élastique. L'image montre l'ancrage.
