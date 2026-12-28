@@ -181,6 +181,10 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    rejoue pas l'avancement.
 6. RENDU, 7. INTERACTIONS, 8. DÉMARRAGE.
    `ecran` retient l'écran affiché hors séance et `aller()` en change ;
+   Le bouton retour du téléphone passe par l'historique du navigateur : `aligner()`
+   (appelé par `render()`) y garde un cran par écran ouvert, `retourArriere()` recule.
+   Un nouvel écran s'ouvre par `aller()`, sinon il n'aurait pas de cran. En séance, ce
+   bouton ferme ou ouvre les options : il ne valide, n'arrête et ne perd rien.
    `rafraichir()` redessine après une synchronisation, sans toucher à un formulaire
    en cours de saisie. Quatre onglets : Aujourd'hui, Programme, Suivi, Réglages.
    Dans une série, les molettes ne redessinent que `#reglages-serie`, sinon
