@@ -1835,7 +1835,47 @@ let ecran={k:"accueil"};
 const ECRANS={accueil:renderHome, programme:renderProgramme, seance:renderSeance, court:renderCourt, fiche:renderFiche,
               suivi:renderBody, bilan:()=>renderDone(ecran.h,ecran.frais),
               reglages:renderReglages, gear:renderGear, sauvegarde:renderSauvegarde, balance:renderBalance};
-function aller(k,plus){ ecran=Object.assign({k},plus); render(); scrollTo(0,0); }
+/* Un onglet revient toujours à l'accueil. Les autres écrans retiennent d'où l'on
+   vient (`de`) et à quelle hauteur (`y`). */
+const ONGLETS=["accueil","programme","suivi","reglages"];
+function aller(k,plus){
+  const venu=ONGLETS.includes(k)?null:k===ecran.k?{de:ecran.de,y:ecran.y}:{de:ecran,y:scrollY};
+  ecran=Object.assign({k},venu,plus); render(); scrollTo(0,0);
+}
+const precedent=e=>e.de||(e.k==="accueil"?null:{k:"accueil"});
+function revenir(){ const y=ecran.y; ecran=precedent(ecran)||{k:"accueil"}; render(); scrollTo(0,y||0); }
+
+/* Bouton retour du téléphone. Chaque écran ouvert ajoute un cran à l'historique du
+   navigateur, et reculer d'un cran revient à l'écran d'avant : l'app ne se quitte
+   que depuis l'accueil. Android ignore les crans ajoutés sans que le doigt ait
+   touché l'écran : une séance en garde donc quelques-uns d'avance. */
+const RESERVE=3;
+let cran=(history.state&&history.state.cran)||0, enRoute=false;
+history.scrollRestoration="manual";
+function aligner(){
+  if(enRoute) return;
+  if(S){ if(cran<RESERVE) history.pushState({cran:++cran},""); return; }
+  let voulu=0;
+  for(let e=ecran;(e=precedent(e));) voulu++;
+  while(cran<voulu) history.pushState({cran:++cran},"");
+  if(cran>voulu){ enRoute=true; history.go(voulu-cran); }
+}
+window.addEventListener("popstate",ev=>{
+  const avant=cran, voulu=enRoute;
+  cran=(ev.state&&ev.state.cran)||0; enRoute=false;
+  if(!voulu&&cran<avant) retourArriere();
+  aligner();
+});
+/* En séance, reculer ferme ce qui est ouvert, sinon ouvre les options : rien n'y
+   est jamais perdu ni validé par ce bouton. */
+function retourArriere(){
+  if(!S) return revenir();
+  if(alarme) alarmeArrete();
+  if(!options.classList.contains("hidden")) return fermerOptions();
+  if(Timer.done&&Timer.fired){ if(Timer.recup) Timer.stop(); return; }
+  if(ecran.k==="fiche") return revenir();
+  ouvrirOptions();
+}
 /* Une synchronisation terminée en fond ne redessine pas un formulaire en cours
    de saisie : ce qu'on y tape serait perdu. */
 function rafraichir(){ if(!S&&!["gear","sauvegarde","bilan","court"].includes(ecran.k)) render(); }
@@ -2551,6 +2591,7 @@ function render(){
   if(S) saveCur();
   if(S&&ecran.k!=="fiche") renderSession(); else (ECRANS[ecran.k]||renderHome)();
   if(Timer.done) peindreEnsuite();
+  aligner();
 }
 
 /* =========================================================
@@ -2578,8 +2619,8 @@ function surClic(ev){
     ecran.noms[k]=tous[j]; return render();
   }
   if(b.id==="plein"||b.id==="doux"){ refuserReprise(b.id==="plein"); return render(); }
-  if(b.dataset.fiche!=null) return aller("fiche",{n:b.dataset.fiche, de:ecran, y:scrollY});
-  if(b.id==="ferme-fiche"){ const y=ecran.y; ecran=ecran.de||{k:"accueil"}; render(); return scrollTo(0,y||0); }
+  if(b.dataset.fiche!=null) return aller("fiche",{n:b.dataset.fiche});
+  if(b.id==="ferme-fiche")return revenir();
   if(b.dataset.nav){
     aller(b.dataset.nav);
     if(b.dataset.nav==="suivi"){
@@ -2699,6 +2740,7 @@ function surClic(ev){
   }
 }
 [view,sheet,options].forEach(z=>z.addEventListener("click",surClic));
+document.addEventListener("click",aligner);
 options.addEventListener("click",ev=>{ if(ev.target===options) fermerOptions(); });
 document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&!options.classList.contains("hidden")) fermerOptions(); });
 
