@@ -172,7 +172,6 @@ if(t==="sombre"||(t==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)
   .charge text{fill:var(--ink);font-size:17px;font-weight:700;text-anchor:middle}
   /* Des disques noirs sur un fond sombre ne se verraient pas : même carte claire que les images. */
   [data-theme=sombre] .charge,.sheet .charge{background:#EFF2F1;border-radius:var(--r);padding:4px 8px}
-  [data-theme=sombre] #view .charge{margin-top:8px}
   [data-theme=sombre] .charge text,.sheet .charge text{fill:#14251F}
   .compo{font-size:18px;font-weight:650}
 
@@ -264,12 +263,11 @@ if(t==="sombre"||(t==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)
   .choix2 button{min-height:52px;border-radius:14px;border:1.5px solid var(--bord);background:var(--surface);font-size:17px;font-weight:600}
   .choix2 .oui{border-color:var(--signal);background:var(--signal);color:var(--sur-signal);font-weight:700}
   .gline select{min-height:48px;padding:8px 12px;border:1.5px solid var(--bord);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:17px}
-  .mois{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-  .mois span{height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--steel)}
+  .mois{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px 4px}
+  .mois span{height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--steel)}
   .mois .on{background:var(--signal);color:var(--sur-signal);font-weight:700}
-  .mois button{height:44px;border-radius:11px;font-size:16px}
-  .mois.large{touch-action:pan-y;margin-bottom:12px} .mois.large span{height:44px;font-size:16px}
-  .tete-mois{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;text-align:center;margin:18px 0 10px}
+  .mois.large{touch-action:pan-y;margin-bottom:10px}
+  .tete-mois{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;text-align:center;margin:12px 0 6px}
   .tete-mois button{height:48px;border-radius:14px;display:grid;place-items:center;background:var(--surface);border:1.5px solid var(--bord)}
   .tete-mois button:disabled{visibility:hidden}
   .tete-mois .apres svg{transform:scaleX(-1)}
@@ -819,16 +817,18 @@ const videoDe=n=>"https://www.youtube.com/results?search_query="+encodeURICompon
    gauche à droite. PIECES donne [x, y, largeur, hauteur, origine] dans la planche,
    EPAIS l'épaisseur et le diamètre de chaque disque. Un poids sans rendu prend
    l'image du plus proche : c'est le nombre écrit dessous qui fait foi. */
-const PIECES={"b1.25":[0,0,78,106,45],"b2.5":[80,0,78,106,45],"b5":[160,0,78,106,45],"b7.5":[240,0,78,106,45],"b10":[320,0,78,106,45],"b15":[400,0,78,106,45],"b20":[480,0,78,106,45],"b25":[560,0,78,106,45],"d0.5":[0,108,78,106,45],"d1":[80,108,78,106,45],"d1.25":[160,108,78,106,45],"d1.5":[240,108,78,106,45],"d2":[320,108,78,106,45],"d2.5":[400,108,78,106,45],"d3":[480,108,78,106,45],"d4":[560,108,78,106,45],"d5":[0,216,78,106,45],"d10":[80,216,78,106,45],"bc":[160,216,132,34,8],"dc":[294,216,100,34,8],"de":[396,216,44,34,14],"bs":[442,216,44,28,5],"ds":[488,216,44,28,5],"bg":[534,216,112,28,4],"dg":[0,324,124,28,4]};
+const PIECES={"b1.25":[0,0,78,106,45],"b2.5":[80,0,78,106,45],"b5":[160,0,78,106,45],"b7.5":[240,0,78,106,45],"b10":[320,0,78,106,45],"b15":[400,0,78,106,45],"b20":[480,0,78,106,45],"b25":[560,0,78,106,45],"d0.5":[0,108,78,106,45],"d1":[80,108,78,106,45],"d1.25":[160,108,78,106,45],"d1.5":[240,108,78,106,45],"d2":[320,108,78,106,45],"d2.5":[400,108,78,106,45],"d3":[480,108,78,106,45],"d4":[560,108,78,106,45],"d5":[0,216,78,106,45],"d10":[80,216,78,106,45],"bc":[160,216,206,46,8],"de":[368,216,40,38,16],"dc":[410,216,76,34,8],"bs":[488,216,44,28,5],"ds":[534,216,44,28,5],"bg":[580,216,78,28,4],"dg":[0,324,74,28,4]};
 const EPAIS={b:{1.25:[6,48],2.5:[7,56],5:[9,68],7.5:[10,78],10:[11,86],15:[13,93],20:[15,99],25:[15,100]},
-             d:{.5:[5,38],1:[6.5,52],1.25:[7,57],1.5:[7.5,61],2:[9,70],2.5:[9.5,76],3:[10,81],4:[11,87],5:[12,93],10:[15,100]}};
+             d:{.5:[5,46],1:[6.5,62],1.25:[7,67],1.5:[7.5,72],2:[9,84],2.5:[9.5,88],3:[10,92],4:[11,96],5:[12,99],10:[15,102]}};
 function chargeSVG(e,w){
   const ds=detDe(e)[w]||[], barre=e.load==="bar", t=barre?"b":"d", tailles=EPAIS[t], n=ds.length;
   const rendu=p=>Object.keys(tailles).reduce((a,b)=>Math.abs(b-p)<Math.abs(a-p)?b:a);
-  /* où s'arrêtent les deux manchons, et leur longueur */
-  const g=barre?117:133, d=barre?233:217, long=barre?104:116;
+  /* Où s'arrêtent les deux manchons, et leur longueur. L'haltère est courte, disques
+     serrés : longue et espacée, elle se lisait comme une barre olympique. */
+  const g=barre?80:145, d=barre?270:205, long=barre?70:66;
   const large=m=>[...m].reduce((a,c)=>a+(c===","?4:10),0), pente=x=>(x-175)*.0483;
-  const pas=Math.min(Math.max(barre?26:21,...ds.map(p=>large(fmt(p))+3)), (barre?66:80)/Math.max(1,n));
+  const epais=n?tailles[rendu(ds[n-1])][0]:0;
+  const pas=Math.min(barre?Math.max(26,...ds.map(p=>large(fmt(p))+3)):15, ((barre?44:47)-epais)/Math.max(1,n-1));
   const haut=Math.max(barre?26:30,...ds.map(p=>tailles[rendu(p)][1]))/2, bas=haut+22;
   const piece=(k,x)=>{ const [a,b,l,h,o]=PIECES[k];
     return `<svg x="${(x-o).toFixed(1)}" y="${(pente(x)-h/2).toFixed(1)}" width="${l}" height="${h}" viewBox="${a} ${b} ${l} ${h}"><image href="gestes/charge.webp" width="660" height="354"/></svg>`; };
@@ -2238,19 +2238,15 @@ function titreMois(){
   const n=seancesDuMois().length;
   return nomMois()+", "+(n?pl(n,"séance"):"aucune séance pour l'instant");
 }
-/* `ouvre` : chaque jour venu devient un bouton vers sa séance. */
-function mois(recul,ouvre){
-  const m=moisDe(recul), n=new Date(), faites=new Map();
-  seancesDuMois(recul).forEach(h=>{ const j=new Date(h.d).getDate(); if(!faites.has(j)) faites.set(j,h); });
+/* `large` : le calendrier du Suivi, qu'on glisse. Ses jours ne se touchent pas : assez
+   hauts pour le doigt, ils prendraient la moitié de l'écran. La liste dessous ouvre
+   les séances. */
+function mois(recul,large){
+  const m=moisDe(recul), n=new Date(), jours=new Set(seancesDuMois(recul).map(h=>new Date(h.d).getDate()));
   const vide=(m.getDay()+6)%7, fin=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
   let o="<span></span>".repeat(vide);
-  for(let d=1;d<=fin;d++){
-    const h=faites.get(d);
-    o+=h&&ouvre?`<button class="on" data-bilan="${h.d}" aria-label="${esc(appel(h.id,h.name))}, le ${jour(h.d)}">${d}</button>`
-      :`<span class="${h?"on":!recul&&d===n.getDate()?"auj":""}">${d}</span>`;
-  }
-  if(ouvre) return `<div class="mois large" role="group" aria-label="Jours du mois">${o}</div>`;
-  return `<div class="mois" role="img" aria-label="Jours avec séance ce mois-ci : ${[...faites.keys()].sort((a,b)=>a-b).join(", ")||"aucun"}">${o}</div>`;
+  for(let d=1;d<=fin;d++) o+=`<span class="${jours.has(d)?"on":!recul&&d===n.getDate()?"auj":""}">${d}</span>`;
+  return `<div class="mois${large?" large":""}" role="img" aria-label="Jours avec séance, ${nomMois(recul).toLowerCase()} : ${[...jours].sort((a,b)=>a-b).join(", ")||"aucun"}">${o}</div>`;
 }
 /* L'historique, un mois à la fois. On ne remonte pas avant la première séance,
    ni après aujourd'hui. Le mois regardé vit dans `ecran.mois` : revenir du détail
