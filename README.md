@@ -38,9 +38,9 @@ L'écran d'accueil liste les exercices de la prochaine séance avec leurs
 paramètres tels qu'ils seront proposés — séries, répétitions, charge ou durée,
 récupération — niveau de difficulté compris.
 
-La séance mise en avant suit le cycle A → B → C, sauf quand la semaine en cours
-ne compte aucune séance : le programme est hebdomadaire, on repart alors de A
-plutôt que de reprendre le cycle laissé en plan la semaine d'avant.
+La séance mise en avant suit le cycle A → B → C et le reprend où il s'est arrêté,
+même d'une semaine à l'autre : repartir de A chaque lundi faisait qu'à deux
+séances par semaine la C, donc les jambes, n'était jamais proposée.
 
 ## Suivi du poids et de la composition corporelle
 
@@ -174,7 +174,9 @@ Un cran suit une progression double, dans cet ordre :
 
 1. une répétition de plus ;
 2. puis le cran de charge suivant, avec retour aux répétitions de départ —
-   uniquement une charge que la barre sait composer ;
+   uniquement une charge que la barre sait composer. Quand ce cran pèse plus de
+   15 % de plus, il se mérite : quatre répétitions gagnées au lieu d'une, et la
+   nouvelle charge se reprend trois répétitions sous l'objectif ;
 3. puis, quand l'inventaire est au maximum, cinq secondes de récupération en
    moins, jusqu'à 60 % du repos prévu.
 
@@ -188,7 +190,8 @@ séance se juge trop facile à la fin, dans son ensemble ; un exercice se révè
 trop lourd tout de suite, celui-là et pas les autres. « Trop dur » descend donc
 l'exercice en cours d'un seul cran — les répétitions gagnées d'abord, la charge
 ensuite, la récupération rognée en dernier recours — avec effet immédiat sur les
-séries restantes, et la prochaine séance repart de là. Quand l'inventaire est
+séries restantes, et la prochaine séance repart de là. Pendant la récupération,
+il porte sur l'exercice de la série qu'on vient de finir, pas sur le suivant. Quand l'inventaire est
 court au point qu'un cran de charge retirerait plus de 15 % du poids, c'est une
 répétition qui part à la place : elle se dose.
 

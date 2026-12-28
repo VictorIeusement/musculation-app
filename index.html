@@ -234,6 +234,7 @@
   .solid{display:block;width:100%;padding:18px;border-radius:var(--r);background:var(--signal);color:var(--concrete);font-size:17px;font-weight:700;text-align:center}
   .solid.blue{background:var(--signal)}
   .solid:active{transform:translateY(1px)}
+  .solid:disabled{background:var(--concrete-2);color:var(--steel);transform:none}
   .under{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
   .under button{flex:1;min-height:44px;font-size:13px;font-weight:600;color:var(--steel);padding:6px 2px}
 
@@ -694,11 +695,33 @@ const BLANK={history:[],weights:{},reps:{},dur:{},rest:{},level:{},deleted:{},ne
 let DATA=JSON.parse(JSON.stringify(BLANK));
 let persistent=true;
 
+/* Ce qu'une séance doit porter pour s'afficher sans planter : l'accueil et le
+   bilan lisent ces champs sans les tester. Le même contrôle sert au démarrage
+   et à l'import. */
+const estObjet=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+const nombre=x=>typeof x==="number"&&isFinite(x);
+const seanceValide=s=>estObjet(s)&&nombre(s.d)&&s.d>0&&typeof s.id==="string"
+  &&nombre(s.mins)&&nombre(s.vol)&&(s.lvl==null||nombre(s.lvl))
+  &&(s.log==null||(Array.isArray(s.log)&&s.log.every(estObjet)))
+  &&(s.events==null||(Array.isArray(s.events)&&s.events.every(estObjet)));
+
 async function load(){
-  try{
-    const raw=localStorage.getItem(KEY);
-    if(raw) DATA=Object.assign(DATA,JSON.parse(raw));
-  }catch(e){/* première ouverture, ou stockage refusé par le navigateur */}
+  let raw=null;
+  try{ raw=localStorage.getItem(KEY); }catch(e){/* stockage refusé par le navigateur */}
+  if(raw){
+    let lu=null;
+    try{ lu=JSON.parse(raw); }catch(e){}
+    const sain=estObjet(lu)&&Array.isArray(lu.history)&&lu.history.every(seanceValide);
+    if(!sain){
+      /* Contenu abîmé : on en garde une copie intacte avant toute écriture, puis
+         on repart de ce qui reste lisible. Sans ça, la première sauvegarde
+         effacerait la seule trace de ce qui pouvait encore être récupéré. */
+      try{ localStorage.setItem(KEY+":illisible",raw); }catch(e){}
+      lu=estObjet(lu)?lu:{};
+      lu.history=(Array.isArray(lu.history)?lu.history:[]).filter(seanceValide);
+    }
+    DATA=Object.assign(DATA,lu);
+  }
   Object.keys(BLANK).forEach(k=>{ if(DATA[k]==null) DATA[k]=JSON.parse(JSON.stringify(BLANK[k])); });
   if(!DATA.gear) DATA.gear=JSON.parse(JSON.stringify(DEFAULT_GEAR));
   migrerHalteres();
@@ -735,7 +758,7 @@ function merge(a,b){
   const newer=(a.updated||0)>=(b.updated||0)?a:b, older=newer===a?b:a;
   const both=k=>Object.assign({},older[k]||{},newer[k]||{});
   return {
-    history:Object.keys(seen).map(k=>seen[k]).sort((x,y)=>y.d-x.d).slice(0,120),
+    history:Object.keys(seen).map(k=>seen[k]).sort((x,y)=>y.d-x.d),
     weights:both("weights"), reps:both("reps"), dur:both("dur"), rest:both("rest"), level:both("level"),
     deleted:trimDeleted(dead),
     body:fusionCorps(a.body,b.body),
@@ -948,21 +971,44 @@ function exportData(){
   a.download="entrainement-"+new Date().toISOString().slice(0,10)+".json";
   a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
+/* Un fichier est contrôlé EN ENTIER avant de toucher à quoi que ce soit : un
+   import refusé à mi-chemin remplaçait déjà les données, et l'app ne se rouvrait
+   plus. Rend les données, ou lève une erreur. */
+function lireExport(txt){
+  const d=JSON.parse(txt);
+  if(!estObjet(d)||!Array.isArray(d.history)||!d.history.every(seanceValide)) throw new Error("historique");
+  ["weights","reps","dur","rest","level"].forEach(k=>{
+    if(d[k]!=null&&!(estObjet(d[k])&&Object.values(d[k]).every(nombre))) throw new Error(k);
+  });
+  if(d.deleted!=null&&!estObjet(d.deleted)) throw new Error("deleted");
+  if(d.body!=null&&!(Array.isArray(d.body)&&d.body.every(m=>estObjet(m)&&nombre(m.d)
+     &&["kg","fat","fatpc","muscle","water","bone"].every(c=>m[c]==null||nombre(m[c]))))) throw new Error("body");
+  ["updated","nextIdx","bodyFrom"].forEach(k=>{ if(d[k]!=null&&!(nombre(d[k])&&d[k]>=0)) throw new Error(k); });
+  const g=d.gear, disques=l=>Array.isArray(l)&&l.every(p=>estObjet(p)&&nombre(p.w)&&p.w>0&&nombre(p.n));
+  if(g!=null&&!(estObjet(g)&&nombre(g.bar)&&disques(g.plates)
+     &&(g.dbBar==null||nombre(g.dbBar))&&(g.dbPlates==null||disques(g.dbPlates)))) throw new Error("gear");
+  return d;
+}
 function importData(file){
   const r=new FileReader();
   r.onload=()=>{
-    try{
-      const d=JSON.parse(r.result);
-      if(!d.history) throw 0;
-      /* L'export ne porte plus la phrase : c'est celle de l'appareil qui reste
-         en place, sinon importer sa propre sauvegarde couperait la synchro. */
-      const garde=DATA.sync;
-      DATA=Object.assign(JSON.parse(JSON.stringify(BLANK)),d);
-      if(garde) DATA.sync=garde;
-      if(!DATA.gear) DATA.gear=JSON.parse(JSON.stringify(DEFAULT_GEAR));
-      migrerHalteres();
-      buildLoads(); save(); render(); toast("Données importées");
-    }catch(e){ toast("Fichier illisible : choisis un export de cette app"); }
+    let d;
+    try{ d=lireExport(String(r.result)); }
+    catch(e){ return toast("Fichier illisible : rien n'a été modifié"); }
+    /* On RÉUNIT, on ne remplace pas : un fichier ancien ne doit pas coûter les
+       séances faites depuis. `merge()` garde aussi la phrase de cet appareil et
+       sa séance en cours. Sur un appareil encore vide, c'est le fichier qui
+       fait foi pour les réglages, même si l'on vient d'y saisir la phrase. */
+    const avant=DATA.history.length;
+    const ici=avant?DATA:Object.assign({},DATA,{updated:0});
+    DATA=merge(ici,d);
+    if(!DATA.gear) DATA.gear=JSON.parse(JSON.stringify(DEFAULT_GEAR));
+    if(DATA.gear.dbBar==null) DATA.gear.dbBar=DEFAULT_GEAR.dbBar;
+    migrerHalteres();
+    buildLoads(); save(); render();
+    const n=DATA.history.length-avant;
+    toast(n?`${n} séance${n>1?"s":""} ajoutée${n>1?"s":""}, ${DATA.history.length} en tout`
+           :"Aucune séance nouvelle : tout était déjà là");
   };
   r.readAsText(file);
 }
@@ -1014,6 +1060,7 @@ function nearest(list,w){
    rien à charger (poids du corps, élastique, gainage). */
 const MARGE_REPS=1;    // répétitions gagnées avant de passer au cran de charge
 const MAX_REPS=4;      // plafond au poids du corps, au-dessus de l'objectif
+const GRAND_SAUT=0.15; // au-delà, un cran de charge ne se prend pas comme un autre
 const MAX_DUR=20;      // plafond en secondes sur le gainage
 
 /* Trois leviers, dans cet ordre : répétitions, puis charge, puis récupération.
@@ -1039,9 +1086,15 @@ function levelUp(pid){
     }
     if(e.load==="bar"||e.load==="db"){
       const cur=getR(pid,e);
-      if(cur<(e.reps||0)+MARGE_REPS){ DATA.reps[k]=cur+1; return; }
       const list=listeDe(e), i=nearest(list,getW(pid,e));
-      if(i<list.length-1){ DATA.weights[k]=list[i+1]; DATA.reps[k]=e.reps; return; }
+      /* Avec un inventaire court, le cran suivant peut peser un tiers de plus :
+         une répétition gagnée ne suffit pas à le mériter. On va alors chercher
+         toute la marge de répétitions d'abord, et on reprend la nouvelle charge
+         au plancher plutôt qu'à l'objectif. */
+      const saut=i<list.length-1&&list[i]>0?(list[i+1]-list[i])/list[i]:0;
+      const grand=saut>GRAND_SAUT;
+      if(cur<(e.reps||0)+(grand?MAX_REPS:MARGE_REPS)){ DATA.reps[k]=cur+1; return; }
+      if(i<list.length-1){ DATA.weights[k]=list[i+1]; DATA.reps[k]=grand?repsFloor(e):e.reps; return; }
       if(cur<(e.reps||0)+MAX_REPS){ DATA.reps[k]=cur+1; return; }  // déjà au plus lourd
       cutRest(pid,e);
       return;
@@ -1107,7 +1160,7 @@ function lowerEx(pid,e){
     /* Avec un inventaire court, le cran de charge peut retirer un tiers du
        poids d'un coup : passé 15 %, on enlève d'abord une répétition, qui se
        dose. C'est toujours un cran, mais le bon. */
-    if(leger!=null&&(w-leger)/w<=0.15) return bas();
+    if(leger!=null&&(w-leger)/w<=GRAND_SAUT) return bas();
     if(r>repsFloor(e)){ DATA.reps[k]=r-1; return "répétitions ramenées à "+(r-1); }
     if(leger!=null) return bas();
     return rendreRecup(pid,e);
@@ -1322,9 +1375,10 @@ function reprendre(){
      log:c.log||[], events:c.events||[], w:c.w, reps:c.reps,
      dur:c.dur||p.ex.map(e=>getD(p.id,e)),
      plan:c.plan||p.ex.map(e=>({w:getW(p.id,e), r:getR(p.id,e), d:getD(p.id,e), rest:getRest(p.id,e)})),
-     reposT0:c.reposT0||0, t0:Date.now()-(c.ecoule||0)};
+     reposT0:0, t0:Date.now()-(c.ecoule||0)};
   keepAwake(true);
   const reste=(c.recup||0)-Date.now();
+  if(reste>1000) S.reposT0=c.reposT0||0;   // récup finie app fermée : sa durée réelle est inconnue
   if(reste>1000) Timer.start(reste/1000,"Récupération",()=>{ noterRepos(); render(); });
   return true;
 }
@@ -1346,6 +1400,14 @@ function curEx(){ return S.p.ex[S.i]; }
 /* Une série validée fait avancer la séance une fois, tout de suite. La
    récupération ne fait que s'afficher par-dessus : sa fin ne rejoue pas
    l'avancement — c'est ce doublon qui faisait sauter une série sur deux. */
+/* Pendant la récupération, `S.i` désigne déjà la suite. L'exercice qu'on vient
+   de finir, c'est celui de la dernière série inscrite. */
+const enRecup=()=>!!(S&&S.reposT0&&Timer.done);
+function exConcerne(){
+  if(!enRecup()) return S.i;
+  return S.set===1&&S.i>0 ? S.i-1 : S.i;
+}
+
 function validateSet(){
   const e=curEx(), i=S.i, pl=S.plan[i]||{};
   /* Toutes les séries sont inscrites, y compris l'échauffement et les exercices
@@ -1358,6 +1420,10 @@ function validateSet(){
     d:e.type==="time" ? Math.max(1,Timer.ecoule()) : null,
     pw:pl.w, pr:pl.r, pd:pl.d, prest:pl.rest, rest:null
   });
+  /* La série suivante repart de l'objectif : sans ça, une série écourtée à 6
+     faisait proposer 6 à toutes les autres, et l'historique devenait faux dès
+     qu'on validait sans regarder. */
+  S.reps[i]=getR(S.p.id,e);
   advance();
   if(S.i>=S.p.ex.length) return finish();   // dernier exercice : on termine ici
   const rest=getRest(S.p.id,e);
@@ -1411,6 +1477,7 @@ function harder(){
   if(!n) return render();
   S.p.ex.forEach((e,i)=>{ S.w[i]=getW(pid,e); S.reps[i]=getR(pid,e); S.dur[i]=getD(pid,e); });
   S.events.push({at:Date.now(), t:"facile", i:S.i, n:curEx().n, quoi:"niveau "+n});
+  if(Timer.done) peindreEnsuite();
   toast("Niveau "+n+" : la suite de la séance est relevée");
   render();
 }
@@ -1421,17 +1488,19 @@ function harder(){
    objectif abaissé exprès ne se compte pas comme un manque. */
 function plusDur(){
   if(!S) return;
-  const e=curEx(), quoi=lowerEx(S.p.id,e);
-  if(!quoi) return toast("Cet exercice est déjà au plus bas");
-  S.w[S.i]=getW(S.p.id,e); S.reps[S.i]=getR(S.p.id,e); S.dur[S.i]=getD(S.p.id,e);
-  S.events.push({at:Date.now(), t:"dur", i:S.i, n:e.n, quoi});
+  /* pendant la récup, « trop dur » parle de la série qu'on vient de finir */
+  const j=exConcerne(), e=S.p.ex[j], quoi=lowerEx(S.p.id,e);
+  if(!quoi) return toast(e.n+" est déjà au plus bas");
+  S.w[j]=getW(S.p.id,e); S.reps[j]=getR(S.p.id,e); S.dur[j]=getD(S.p.id,e);
+  S.events.push({at:Date.now(), t:"dur", i:j, n:e.n, quoi});
   save();
+  if(Timer.done) peindreEnsuite();
   toast(e.n+" : "+quoi);
   render();
 }
 
 async function finish(){
-  keepAwake(false); noterRepos();
+  keepAwake(false); noterRepos(); Timer.cancel();
   const mins=Math.max(1,Math.round((Date.now()-S.t0)/60000));
   /* « kg soulevés » reste la charge EXTERNE, barre et haltères : c'est le
      chiffre comparable avec les séances passées. La part du poids du corps se
@@ -1441,12 +1510,13 @@ async function finish(){
   const entree={d:Date.now(), id:S.p.id, name:S.p.name, mins, vol, sets,
                 lvl:levelOf(S.p.id), log:S.log, events:S.events};
   DATA.history.unshift(entree);
-  DATA.history=DATA.history.slice(0,60);
   S.p.ex.forEach((e,i)=>{ if(e.load==="bar"||e.load==="db") DATA.weights[wKey(S.p.id,e)]=S.w[i]; });
   DATA.nextIdx=(S.idx+1)%PROGRAM.length;
-  DATA.cur=null;
+  /* `S` se ferme AVANT la sauvegarde : tant qu'il vit, un rendu qui passe par là
+     remettrait « en cours » une séance déjà enregistrée. */
+  DATA.cur=null; S=null;
   await save();
-  S=null; renderDone(entree);
+  renderDone(entree);
 }
 
 /* Progression d'un exercice d'une séance à l'autre. Une séance ne se compare
@@ -1610,10 +1680,11 @@ function weekCount(){
   return DATA.history.filter(h=>h.d>=mon.getTime()).length;
 }
 
-/* Le programme est hebdomadaire : une semaine sans séance repart de A, plutôt
-   que de mettre en avant la B ou la C laissées en cours la semaine d'avant. */
+/* Le cycle reprend où il s'est arrêté, même au changement de semaine. Repartir
+   de A chaque lundi faisait qu'à deux séances par semaine la C, donc les
+   jambes, n'était jamais proposée. */
 function nextSession(){
-  return weekCount()===0 ? 0 : DATA.nextIdx%PROGRAM.length;
+  return DATA.nextIdx%PROGRAM.length;
 }
 
 /* Paramètres tels qu'ils seront proposés, niveau de difficulté compris. */
@@ -1695,7 +1766,7 @@ function pasDe(e,w){
 }
 
 function renderSession(){
-  const p=S.p, e=curEx(), i=S.i;
+  const p=S.p, e=curEx(), i=S.i, repos=enRecup();
   const isTime=e.type==="time";
   const hasLoad=e.load==="bar"||e.load==="db";
   const gear=e.uni&&e.load==="db" ? "Un haltère"
@@ -1745,11 +1816,11 @@ function renderSession(){
   <div class="foot">
     ${isTime
       ? (()=>{ const d=getD(p.id,e);
-          return `<button class="solid blue" id="go">Démarrer · ${Math.floor(d/60)>0?Math.floor(d/60)+" min":""}${d%60?(Math.floor(d/60)?" ":"")+(d%60)+" s":""}</button>`; })()
-      : `<button class="solid" id="go">Série validée</button>`}
+          return `<button class="solid blue" id="go" ${repos?"disabled":""}>Démarrer · ${Math.floor(d/60)>0?Math.floor(d/60)+" min":""}${d%60?(Math.floor(d/60)?" ":"")+(d%60)+" s":""}</button>`; })()
+      : `<button class="solid" id="go" ${repos?"disabled":""}>Série validée</button>`}
     <div class="under">
       <button id="prev" ${i===0&&S.set===1?"style='visibility:hidden'":""}>Revenir</button>
-      <button id="soft">Trop dur</button>
+      <button id="soft">${repos?"C'était trop dur":"Trop dur"}</button>
       <button id="hard">Trop facile</button>
       <button id="skip">Passer</button>
     </div>
@@ -2244,20 +2315,26 @@ view.addEventListener("click",ev=>{
     deleteSession(d); toast("Séance supprimée");
     return render();
   }
-  if(b.id==="go"){ const e=curEx(); return e.type==="time"?startWork():(validateSet(),render()); }
+  if(b.id==="go"){
+    /* Un minuteur tourne : la récupération n'est pas finie, ou l'exercice au
+       temps est déjà lancé. Un toucher de trop inscrirait une série jamais
+       faite ; « Passer la récup » est là pour repartir plus tôt. */
+    if(Timer.done) return;
+    return curEx().type==="time"?startWork():validateSet();
+  }
   if(b.id==="skip"){
     S.events.push({at:Date.now(), t:"passe", i:S.i, n:curEx().n, quoi:"exercice passé"});
-    Timer.cancel(); S.i++; S.set=1;
+    noterRepos(); Timer.cancel(); S.i++; S.set=1;
     if(S.i>=S.p.ex.length) return finish();
     return render();
   }
   if(b.id==="prev"){
-    Timer.cancel();
+    noterRepos(); Timer.cancel();
     if(S.set>1) S.set--; else if(S.i>0){ S.i--; S.set=S.p.ex[S.i].sets; }
     /* Revenir en arrière défait aussi l'inscription : sans ça, revalider la même
        série la compterait deux fois dans le journal. */
     const d=S.log[S.log.length-1];
-    if(d&&d.n===curEx().n&&d.set===S.set) S.log.pop();
+    if(d&&d.n===curEx().n&&d.set===S.set){ S.log.pop(); if(d.r!=null) S.reps[S.i]=d.r; }
     return render();
   }
   if(b.id==="quit"){
