@@ -23,6 +23,11 @@ tester. Le déploiement est un `git push` sur `main` (GitHub Pages).
   les images. `VUES` y donne l'angle de départ de chaque geste. Un seul canvas pour toute
   l'app, posé sur l'image de `.fig[data-geste]` ; sans WebGL, l'image reste et rien ne
   manque. Un geste ajouté va dans les images, dans le `.bin` et dans `VUES`.
+- `gestes/formes.bin` — les formes du corps qui évolue (étapes 0, 5, 10, 15), en décalages
+  par sommet de `mannequin.bin`, dans le même ordre : refaire l'un oblige à refaire l'autre.
+  `data-corps` sur la figure donne l'étape. Mains, pieds et articulations n'y bougent pas,
+  donc un geste ne s'exporte qu'une fois. Contrôler que le corps n'entre ni dans la barre
+  ni dans le banc à chaque étape. Les images WebP gardent le corps d'origine.
 - `gestes/evolution-<étape>-face.webp` et `-dos.webp` — le mannequin qui évolue, étapes
   0 à 15, même modèle Blender. Jamais les traits ni les mesures de l'utilisateur.
 - `polices/figtree.woff2` — Figtree (licence OFL, texte à côté), servie par le

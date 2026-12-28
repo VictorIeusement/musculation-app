@@ -9,7 +9,7 @@ const ANIMES=["echauffement","developpe-couche","developpe-incline","pompes-poig
   "curl-marteau","triceps-allonge","mollets-une-jambe","ecartement-elastique","dead-bug","elevations-un-bras"];
 const FIXES=["planche","gainage-lateral","etirement-A","etirement-B","etirement-C"];
 const EVOLUTION=Array.from({length:16},(_,k)=>[`./gestes/evolution-${k}-face.webp`,`./gestes/evolution-${k}-dos.webp`]).flat();
-const GESTES=[...EVOLUTION,"./gestes/mannequin.bin","./gestes/charge.webp",...ANIMES.map(g=>`./gestes/${g}.webp`),...ANIMES.concat(FIXES).map(g=>`./gestes/${g}-fixe.webp`)];
+const GESTES=[...EVOLUTION,"./gestes/mannequin.bin","./gestes/formes.bin","./gestes/charge.webp",...ANIMES.map(g=>`./gestes/${g}.webp`),...ANIMES.concat(FIXES).map(g=>`./gestes/${g}-fixe.webp`)];
 self.addEventListener("install",e=>{
   /* `reload` : sans lui, le cache du navigateur pourrait rendre l'ancienne
      version d'une image sous le nouveau nom de cache. Une image qui manque

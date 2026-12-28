@@ -811,8 +811,8 @@ function figureDe(e,cls){
     return `<div class="fig accueil"><img src="${imageDe(e.geste,true)}" width="600" height="450" alt="${esc(alt)}"></div>`;
   const f=calme(), img=(a,arret)=>`<img src="${imageDe(e.geste,arret)}" width="600" height="450" alt="${a}">`;
   return `<div class="tour">`+(fixe
-    ?`<div class="fig ${cls||""}" data-geste="${e.geste}">${img(esc(alt),true)}</div>`
-    :`<button class="fig ${cls||""}" data-geste="${e.geste}" data-anim="${e.geste}" aria-pressed="${!f}" aria-label="${esc(alt)}. Toucher pour arrêter ou relancer.">${img("",f)}</button>`)
+    ?`<div class="fig ${cls||""}" data-geste="${e.geste}" data-corps="${etapeDe(DATA.history.length)}">${img(esc(alt),true)}</div>`
+    :`<button class="fig ${cls||""}" data-geste="${e.geste}" data-corps="${etapeDe(DATA.history.length)}" data-anim="${e.geste}" aria-pressed="${!f}" aria-label="${esc(alt)}. Toucher pour arrêter ou relancer.">${img("",f)}</button>`)
     +`<button class="pivot" data-pivot aria-label="Tourner autour du mannequin">${ic("tourner",28)}</button><span class="glisse" aria-hidden="true">Glisse pour tourner</span></div>`;
 }
 /* L'aide « Glisse pour tourner » disparaît une fois le geste compris. */
