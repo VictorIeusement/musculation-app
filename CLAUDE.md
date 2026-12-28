@@ -17,6 +17,12 @@ tester. Le déploiement est un `git push` sur `main` (GitHub Pages).
   dépôt avec Blender, corps MakeHuman (CC0). Fichiers générés, à ne pas retoucher.
   L'utilisateur copie ces gestes à la lettre : l'image et le texte doivent montrer la même
   chose, appuis et charge compris (`mollets-mur` existe pour la version sans charge).
+- `mannequin.js`, `gestes/mannequin.bin` — le mannequin que le doigt fait tourner, en
+  WebGL sans bibliothèque. Le fichier `.bin` tient un seul corps, les poses de chaque
+  geste (neuf positions, par os) et les accessoires ; il sort du même modèle Blender que
+  les images. `VUES` y donne l'angle de départ de chaque geste. Un seul canvas pour toute
+  l'app, posé sur l'image de `.fig[data-geste]` ; sans WebGL, l'image reste et rien ne
+  manque. Un geste ajouté va dans les images, dans le `.bin` et dans `VUES`.
 - `polices/figtree.woff2` — Figtree (licence OFL, texte à côté), servie par le
   site et jamais par Google : l'app doit fonctionner hors ligne.
 - `manifest.webmanifest`, `icone-*.png` — installation sur l'écran d'accueil.
@@ -43,7 +49,8 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    `estimate()` calcule la durée d'une séance : elle doit rester sous 45 minutes.
 1 bis. GESTES — `figureDe(e)` rend l'image 3D de l'exercice, animée ou fixe
    (`FIXES`). Le rouge désigne les muscles qui travaillent. L'animation s'arrête au
-   toucher et ne démarre pas si le téléphone limite les mouvements. `chargeSVG()`
+   toucher, un glissé à l'horizontale tourne autour (le bouton rond aussi), et elle
+   ne démarre pas si le téléphone limite les mouvements. `chargeSVG()`
    dessine la charge avec la barre ENTIÈRE, ses deux côtés : un seul côté se lisait
    comme la moitié du travail. `compo()` dit la même chose en toutes lettres.
 1 ter. CATALOGUE ET REMPLACEMENTS — `CATALOGUE` tient les exercices hors programme,

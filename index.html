@@ -76,7 +76,7 @@ if(t==="sombre"||(t==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)
   }
   html[data-theme=sombre],[data-theme=sombre] body{background:var(--concrete)}
   [data-theme=sombre] .fig.accueil{margin:0;width:100%;border-radius:var(--r)}
-  [data-theme=sombre] .fig{background:#EFF2F1}
+  [data-theme=sombre] .fig,[data-theme=sombre] .tour{background:#EFF2F1}
   .sheet.alarm{--ink:var(--nuit);--surface:var(--jour)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body.fige{overflow:hidden}
@@ -155,6 +155,15 @@ if(t==="sombre"||(t==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)
   .fig{display:block;position:relative;width:100%;border-radius:var(--r);overflow:hidden}
   .fig img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain}
   .fig.serie img{height:clamp(130px,21vh,220px);aspect-ratio:auto}
+  /* le mannequin dessiné par le téléphone se pose sur l'image */
+  .tour{position:relative;border-radius:var(--r)}
+  .fig .toile{position:absolute;inset:0;width:100%;height:100%}
+  .fig.vivante{touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
+  .fig.vivante img{visibility:hidden}
+  .pivot,.glisse{display:none}
+  .fig.vivante~.pivot{display:grid;place-items:center;position:absolute;right:0;bottom:0;width:48px;height:48px;color:#0F5B45}
+  .fig.vivante~.glisse{display:block;position:absolute;left:0;bottom:4px;width:80px;font-size:14px;line-height:1.25;text-align:left;color:#3D4D46;pointer-events:none}
+  .a-tourne .fig.vivante~.glisse{display:none}
   .fig.accueil{margin:0 -20px;width:calc(100% + 40px);border-radius:0}
   .fig.accueil img{height:clamp(190px,30vh,280px);aspect-ratio:auto;object-fit:contain}
   .legende{font-size:16px;color:var(--steel);margin-top:4px}
@@ -213,11 +222,12 @@ if(t==="sombre"||(t==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)
   .sheet.alarm .t-bas{background:var(--ambre)}
   .sheet .solid{background:var(--r-ink);color:var(--r-fond)}
   .sheet .cues li::before{background:var(--r-steel)}
-  .sheet .fig{background:#EFF2F1;margin:18px 0 4px}
+  .sheet .tour{margin:18px 0 4px}
+  .sheet .fig,.sheet .tour{background:#EFF2F1}
   .sheet .fig img{height:min(27vh,220px);aspect-ratio:auto}
   .taire{display:none;margin-bottom:12px}
   .sheet.alarm{background:var(--ambre);color:var(--ink)}
-  .sheet.alarm .t-bar,.sheet.alarm .t-actions,.sheet.alarm .fig,.sheet.alarm .etapes{display:none}
+  .sheet.alarm .t-bar,.sheet.alarm .t-actions,.sheet.alarm .tour,.sheet.alarm .etapes{display:none}
   .sheet.alarm .taire{display:block}
   .sheet.alarm .solid{background:var(--ink);color:var(--surface)}
   .sheet .enorme{font-size:min(17vw,72px);font-weight:760;letter-spacing:-.03em;line-height:1.05;margin-top:24px}
@@ -770,18 +780,27 @@ function ordreDe(p){
    exercices tenus et les étirements n'ont pas d'animation, seulement l'image.
    L'animation s'arrête et repart au toucher, et ne démarre pas si le téléphone
    demande de limiter les mouvements.
+   Par-dessus l'image, `mannequin.js` dessine le même geste en direct, et le
+   doigt tourne autour. S'il ne peut pas, l'image reste : rien ne manque.
    ========================================================= */
 const FIXES=["planche","gainage-lateral","etirement-A","etirement-B","etirement-C"];
 const calme=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 const imageDe=(g,fixe)=>`gestes/${g}${fixe||FIXES.includes(g)?"-fixe":""}.webp`;
 function figureDe(e,cls){
-  const alt=`${e.n} : la position${FIXES.includes(e.geste)?"":" et le mouvement"} en 3D`;
-  if(FIXES.includes(e.geste)||cls==="accueil")
-    return `<div class="fig ${cls||""}"><img src="${imageDe(e.geste,true)}" width="600" height="450" alt="${esc(alt)}"></div>`;
-  const f=calme();
-  return `<button class="fig ${cls||""}" data-anim="${e.geste}" aria-pressed="${!f}" aria-label="${esc(alt)}. Toucher pour arrêter ou relancer.">
-    <img src="${imageDe(e.geste,f)}" width="600" height="450" alt=""></button>`;
+  const fixe=FIXES.includes(e.geste), alt=`${e.n} : la position${fixe?"":" et le mouvement"} en 3D`;
+  if(cls==="accueil")
+    return `<div class="fig accueil"><img src="${imageDe(e.geste,true)}" width="600" height="450" alt="${esc(alt)}"></div>`;
+  const f=calme(), img=(a,arret)=>`<img src="${imageDe(e.geste,arret)}" width="600" height="450" alt="${a}">`;
+  return `<div class="tour">`+(fixe
+    ?`<div class="fig ${cls||""}" data-geste="${e.geste}">${img(esc(alt),true)}</div>`
+    :`<button class="fig ${cls||""}" data-geste="${e.geste}" data-anim="${e.geste}" aria-pressed="${!f}" aria-label="${esc(alt)}. Toucher pour arrêter ou relancer.">${img("",f)}</button>`)
+    +`<button class="pivot" data-pivot aria-label="Tourner autour du mannequin">${ic("tourner",28)}</button><span class="glisse" aria-hidden="true">Glisse pour tourner</span></div>`;
 }
+/* L'aide « Glisse pour tourner » disparaît une fois le geste compris. */
+const TOURNE_KEY="workout:tourne";
+const aTourne=()=>document.documentElement.classList.add("a-tourne");
+try{if(localStorage.getItem(TOURNE_KEY)) aTourne()}catch(e){}
+document.addEventListener("tourne",()=>{aTourne();try{localStorage.setItem(TOURNE_KEY,"1")}catch(e){}});
 const videoDe=n=>"https://www.youtube.com/results?search_query="+encodeURIComponent(n+" technique musculation");
 
 /* La charge se dessine toujours avec la barre ENTIÈRE et ses deux côtés : un
@@ -823,6 +842,7 @@ const IC={
   chrono:'<circle class="f" cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5M12 3v3M18 6.5l1.5 1.5"/>',
   geste:'<circle class="f" cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
   retour:'<path d="M15 5l-7 7 7 7"/>',
+  tourner:'<path d="M20.5 12c0 2.4-3.8 4.3-8.5 4.3S3.5 14.4 3.5 12 7.3 7.7 12 7.7c2 0 3.9.3 5.4.9M18 4.5v4.3h-4.3M12 2.5V5M12 19v2.5"/>',
   allege:'<path d="M12 4v14M6 12.5l6 6 6-6"/>'
 };
 const ic=(k,t)=>`<svg class="ic" aria-hidden="true" width="${t||22}" height="${t||22}" viewBox="0 0 24 24">${IC[k]}</svg>`;
@@ -3263,9 +3283,11 @@ function surClic(ev){
   const b=ev.target.closest("button"); if(!b) return;
   audioOn();
 
+  if(b.dataset.pivot!=null) return window.Mannequin&&Mannequin.tourner();
   if(b.dataset.anim){                                  // arrêter ou relancer le geste
     const joue=b.getAttribute("aria-pressed")!=="true";
     b.setAttribute("aria-pressed",joue); b.querySelector("img").src=imageDe(b.dataset.anim,!joue);
+    if(window.Mannequin) Mannequin.pause(!joue);
     return;
   }
   if(b.dataset.start!=null) return startSession(+b.dataset.start,{leger:b.dataset.leger==="1", court:!!b.dataset.noms, noms:ecran.noms});
@@ -3666,6 +3688,7 @@ document.addEventListener("visibilitychange",()=>{
 })();
 </script>
 
+<script src="mannequin.js"></script>
 <script>
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
