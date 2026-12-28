@@ -168,11 +168,12 @@ if(t==="sombre"||(t==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)
   .fig.accueil img{height:clamp(190px,30vh,280px);aspect-ratio:auto;object-fit:contain}
   .legende{font-size:16px;color:var(--steel);margin-top:4px}
   .legende i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;background:#D2352B}
-  .charge{display:block;width:100%;height:auto;max-height:88px}
-  .charge .barre{fill:var(--acier)} .charge .bague{fill:var(--ink)} .charge .dq{fill:var(--signal)}
-  .charge text{fill:var(--sur-signal);font-size:16px;font-weight:700;text-anchor:middle}
-  .sheet .charge .barre{fill:var(--r-bord)} .sheet .charge .bague{fill:var(--r-ink)}
-  .sheet .charge .dq{fill:var(--ambre)} .sheet .charge text{fill:var(--nuit)}
+  .charge{display:block;width:100%;max-width:400px;height:auto;margin:0 auto}
+  .charge text{fill:var(--ink);font-size:17px;font-weight:700;text-anchor:middle}
+  /* Des disques noirs sur un fond sombre ne se verraient pas : même carte claire que les images. */
+  [data-theme=sombre] .charge,.sheet .charge{background:#EFF2F1;border-radius:var(--r);padding:4px 8px}
+  [data-theme=sombre] #view .charge{margin-top:8px}
+  [data-theme=sombre] .charge text,.sheet .charge text{fill:#14251F}
   .compo{font-size:18px;font-weight:650}
 
   /* ---------- série ---------- */
@@ -217,7 +218,7 @@ if(t==="sombre"||(t==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)
   .cinq button{min-height:56px;border-radius:12px;border:1.5px solid var(--r-bord);font-size:24px;font-weight:700}
   .cinq button[aria-pressed=true]{background:var(--r-ink);border-color:var(--r-ink);color:var(--r-fond)}
   .suite{margin-top:18px;border-top:1px solid var(--r-line);padding-top:14px}
-  .suite .charge{max-height:104px;margin:8px 0}
+  .suite .charge{margin:8px 0}
   .t-bas{margin-top:auto;position:sticky;bottom:0;padding:14px 0 calc(20px + env(safe-area-inset-bottom));background:var(--r-fond)}
   .sheet.alarm .t-bas{background:var(--ambre)}
   .sheet .solid{background:var(--r-ink);color:var(--r-fond)}
@@ -266,6 +267,13 @@ if(t==="sombre"||(t==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)
   .mois{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
   .mois span{height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--steel)}
   .mois .on{background:var(--signal);color:var(--sur-signal);font-weight:700}
+  .mois button{height:44px;border-radius:11px;font-size:16px}
+  .mois.large{touch-action:pan-y;margin-bottom:12px} .mois.large span{height:44px;font-size:16px}
+  .tete-mois{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;text-align:center;margin:18px 0 10px}
+  .tete-mois button{height:48px;border-radius:14px;display:grid;place-items:center;background:var(--surface);border:1.5px solid var(--bord)}
+  .tete-mois button:disabled{visibility:hidden}
+  .tete-mois .apres svg{transform:scaleX(-1)}
+  .tete-mois b{display:block;font-size:20px;font-weight:650} .tete-mois span{font-size:16px;color:var(--steel)}
   .mois .auj{box-shadow:inset 0 0 0 1.5px var(--bord)}
   .trois button,.plages button{min-height:56px;border-radius:12px;background:var(--surface);border:1.5px solid var(--bord);font-size:16px;font-weight:600;padding:0 4px}
   .trois button[aria-pressed=true],.plages button.actif{background:var(--choix);border-color:var(--signal);color:var(--sur-choix)}
@@ -806,25 +814,38 @@ const videoDe=n=>"https://www.youtube.com/results?search_query="+encodeURICompon
 /* La charge se dessine toujours avec la barre ENTIÈRE et ses deux côtés : un
    seul côté se lisait comme la moitié du travail. Les disques portent leur
    poids, dans l'ordre où on les monte. */
+/* La charge en 3D : des morceaux rendus une fois (`gestes/charge.webp`) et posés
+   l'un devant l'autre. Vue de trois quarts depuis la droite, donc on peint de
+   gauche à droite. PIECES donne [x, y, largeur, hauteur, origine] dans la planche,
+   EPAIS l'épaisseur et le diamètre de chaque disque. Un poids sans rendu prend
+   l'image du plus proche : c'est le nombre écrit dessous qui fait foi. */
+const PIECES={"b1.25":[0,0,78,106,45],"b2.5":[80,0,78,106,45],"b5":[160,0,78,106,45],"b7.5":[240,0,78,106,45],"b10":[320,0,78,106,45],"b15":[400,0,78,106,45],"b20":[480,0,78,106,45],"b25":[560,0,78,106,45],"d0.5":[0,108,78,106,45],"d1":[80,108,78,106,45],"d1.25":[160,108,78,106,45],"d1.5":[240,108,78,106,45],"d2":[320,108,78,106,45],"d2.5":[400,108,78,106,45],"d3":[480,108,78,106,45],"d4":[560,108,78,106,45],"d5":[0,216,78,106,45],"d10":[80,216,78,106,45],"bc":[160,216,132,34,8],"dc":[294,216,100,34,8],"de":[396,216,44,34,14],"bs":[442,216,44,28,5],"ds":[488,216,44,28,5],"bg":[534,216,112,28,4],"dg":[0,324,124,28,4]};
+const EPAIS={b:{1.25:[6,48],2.5:[7,56],5:[9,68],7.5:[10,78],10:[11,86],15:[13,93],20:[15,99],25:[15,100]},
+             d:{.5:[5,38],1:[6.5,52],1.25:[7,57],1.5:[7.5,61],2:[9,70],2.5:[9.5,76],3:[10,81],4:[11,87],5:[12,93],10:[15,100]}};
 function chargeSVG(e,w){
-  const ds=detDe(e)[w]||[], barre=e.load==="bar", y=barre?44:52, H=2*y;
-  const ec=barre?96:52, l=Math.min(barre?30:26, (barre?66:104)/Math.max(1,ds.length)-3);
-  let o="";
-  [-1,1].forEach(c=>{
-    let x=175+c*ec;
-    ds.forEach(p=>{
-      const h=barre?Math.min(84,48+p*5):Math.min(92,40+p*18), X=c>0?x:x-l;
-      o+=`<rect class="dq" x="${X.toFixed(1)}" y="${y-h/2}" width="${l.toFixed(1)}" height="${h}" rx="6"/>`
-        +(l>=14?`<text x="${(X+l/2).toFixed(1)}" y="${y+6}"${l<24&&p%1?' style="font-size:11px"':""}>${fmt(p)}</text>`:"");
-      x+=c*(l+3);
-    });
-  });
-  const corps=barre
-    ? `<rect class="barre" x="6" y="38" width="338" height="12" rx="4"/><rect class="bague" x="80" y="32" width="11" height="24" rx="3"/><rect class="bague" x="259" y="32" width="11" height="24" rx="3"/>`
-    : `<rect class="barre" x="10" y="46" width="330" height="12" rx="4"/><rect class="bague" x="123" y="40" width="104" height="24" rx="6"/>`;
-  return `<svg class="charge" viewBox="0 0 350 ${H}" role="img" aria-label="${barre?"Barre":"Haltère"} : ${esc(compo(e,w))}">${corps}${o}</svg>`;
+  const ds=detDe(e)[w]||[], barre=e.load==="bar", t=barre?"b":"d", tailles=EPAIS[t], n=ds.length;
+  const rendu=p=>Object.keys(tailles).reduce((a,b)=>Math.abs(b-p)<Math.abs(a-p)?b:a);
+  /* où s'arrêtent les deux manchons, et leur longueur */
+  const g=barre?117:133, d=barre?233:217, long=barre?104:116;
+  const large=m=>[...m].reduce((a,c)=>a+(c===","?4:10),0), pente=x=>(x-175)*.0483;
+  const pas=Math.min(Math.max(barre?26:21,...ds.map(p=>large(fmt(p))+3)), (barre?66:80)/Math.max(1,n));
+  const haut=Math.max(barre?26:30,...ds.map(p=>tailles[rendu(p)][1]))/2, bas=haut+22;
+  const piece=(k,x)=>{ const [a,b,l,h,o]=PIECES[k];
+    return `<svg x="${(x-o).toFixed(1)}" y="${(pente(x)-h/2).toFixed(1)}" width="${l}" height="${h}" viewBox="${a} ${b} ${l} ${h}"><image href="gestes/charge.webp" width="660" height="354"/></svg>`; };
+  const pose=ds.map((p,i)=>{ const k=rendu(p), ep=tailles[k][0]; return {p,k:t+k,g:g-1-i*pas,d:d+ep+1+i*pas,ep}; });
+  const fin=pose[n-1], o=[piece(t+"g",g-long)];
+  if(!barre) o.push(piece("de",fin?fin.g-fin.ep-8:g-9));
+  o.push(...pose.slice().reverse().map(q=>piece(q.k,q.g)+(q===pose[0]?"":piece(t+"s",q.g))), piece(t+"c",g), piece(t+"g",d), ...pose.map(q=>piece(q.k,q.d)+piece(t+"s",q.d)));
+  if(!barre) o.push(piece("de",fin?fin.d+2:d+2));
+  /* Un nombre sous chaque disque. Trop serrés, un seul par poids. Si même ainsi ils
+     se toucheraient, aucun : la phrase sous le dessin dit la composition entière. */
+  const seul=q=>[q,q,fmt(q.p)], groupe=p=>{ const m=pose.filter(q=>q.p===p); return [m[0],m[m.length-1],(m.length>1?m.length+"×":"")+fmt(p)]; };
+  const mil=([a,b],c)=>(a[c]+b[c]-a.ep)/2, tient=l=>l.every((m,i)=>!i||mil(m,"d")-mil(l[i-1],"d")>=(large(m[2])+large(l[i-1][2]))/2+2);
+  const mots=[pose.map(seul),[...new Set(ds)].map(groupe)].find(tient)||[];
+  mots.forEach(l=>["g","d"].forEach(c=>{ const x=mil(l,c); o.push(`<text x="${x.toFixed(1)}" y="${(haut+18+pente(x)).toFixed(1)}">${l[2]}</text>`); }));
+  const m=n?8:9;
+  return `<svg class="charge" viewBox="0 ${(-haut-m).toFixed(1)} 350 ${(haut+m+(n?bas+6:haut+m)).toFixed(1)}" role="img" aria-label="${barre?"Barre":"Haltère"} : ${esc(compo(e,w))}">${o.join("")}</svg>`;
 }
-/* « 2 disques de 2 kg et 1 kg de chaque côté » */
 function compo(e,w){
   const ds=detDe(e)[w]||[];
   if(!ds.length) return e.load==="bar"?"barre seule, sans disque":"haltère seul, sans disque";
@@ -2204,20 +2225,56 @@ function renderRepos(der,idx,ecart){
 
 /* Le mois, avec les jours où l'on est venu. Aucune série à ne pas casser, aucun
    jour marqué comme manqué : on compte ce qui est fait. */
-function seancesDuMois(){
-  const n=new Date();
-  return DATA.history.filter(h=>{ const d=new Date(h.d); return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear(); });
+function moisDe(recul){ const n=new Date(); return new Date(n.getFullYear(),n.getMonth()-(recul||0),1); }
+function seancesDuMois(recul){
+  const m=moisDe(recul);
+  return DATA.history.filter(h=>{ const d=new Date(h.d); return d.getMonth()===m.getMonth()&&d.getFullYear()===m.getFullYear(); });
+}
+function nomMois(recul){
+  const m=moisDe(recul), t=m.toLocaleDateString("fr-FR",m.getFullYear()===new Date().getFullYear()?{month:"long"}:{month:"long",year:"numeric"});
+  return t[0].toUpperCase()+t.slice(1);
 }
 function titreMois(){
-  const m=new Date().toLocaleDateString("fr-FR",{month:"long"}), n=seancesDuMois().length;
-  return m[0].toUpperCase()+m.slice(1)+", "+(n?pl(n,"séance"):"aucune séance pour l'instant");
+  const n=seancesDuMois().length;
+  return nomMois()+", "+(n?pl(n,"séance"):"aucune séance pour l'instant");
 }
-function mois(){
-  const n=new Date(), jours=new Set(seancesDuMois().map(h=>new Date(h.d).getDate()));
-  const vide=(new Date(n.getFullYear(),n.getMonth(),1).getDay()+6)%7, fin=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();
+/* `ouvre` : chaque jour venu devient un bouton vers sa séance. */
+function mois(recul,ouvre){
+  const m=moisDe(recul), n=new Date(), faites=new Map();
+  seancesDuMois(recul).forEach(h=>{ const j=new Date(h.d).getDate(); if(!faites.has(j)) faites.set(j,h); });
+  const vide=(m.getDay()+6)%7, fin=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
   let o="<span></span>".repeat(vide);
-  for(let d=1;d<=fin;d++) o+=`<span class="${jours.has(d)?"on":d===n.getDate()?"auj":""}">${d}</span>`;
-  return `<div class="mois" role="img" aria-label="Jours avec séance ce mois-ci : ${[...jours].sort((a,b)=>a-b).join(", ")||"aucun"}">${o}</div>`;
+  for(let d=1;d<=fin;d++){
+    const h=faites.get(d);
+    o+=h&&ouvre?`<button class="on" data-bilan="${h.d}" aria-label="${esc(appel(h.id,h.name))}, le ${jour(h.d)}">${d}</button>`
+      :`<span class="${h?"on":!recul&&d===n.getDate()?"auj":""}">${d}</span>`;
+  }
+  if(ouvre) return `<div class="mois large" role="group" aria-label="Jours du mois">${o}</div>`;
+  return `<div class="mois" role="img" aria-label="Jours avec séance ce mois-ci : ${[...faites.keys()].sort((a,b)=>a-b).join(", ")||"aucun"}">${o}</div>`;
+}
+/* L'historique, un mois à la fois. On ne remonte pas avant la première séance,
+   ni après aujourd'hui. Le mois regardé vit dans `ecran.mois` : revenir du détail
+   d'une séance retombe dessus. */
+const ecartMois=d=>{ const n=new Date(), a=new Date(d); return (n.getFullYear()-a.getFullYear())*12+n.getMonth()-a.getMonth(); };
+const moisMax=()=>Math.max(0,...DATA.history.map(h=>ecartMois(h.d)));
+function allerMois(r){ ecran.mois=Math.min(moisMax(),Math.max(0,r)); render(); }
+function blocMois(){
+  const h=DATA.history, max=moisMax(), r=Math.min(ecran.mois||0,max), la=seancesDuMois(r);
+  const avant=h.find(s=>ecartMois(s.d)>r);
+  const fleche=(v,nom,cl)=>`<button data-mois="${v}" class="${cl}" aria-label="${nom}"${v<0||v>max?" disabled":""}>${ic("retour",26)}</button>`;
+  return `<div class="tete-mois">${fleche(r+1,"Mois précédent","")}
+      <div aria-live="polite"><b>${nomMois(r)}</b><span>${la.length?`${pl(la.length,"séance")}, ${la.reduce((a,b)=>a+b.mins,0)} minutes`:h.length?"Aucune séance":"Aucune séance pour l'instant"}</span></div>
+      ${fleche(r-1,"Mois suivant","apres")}</div>
+  ${mois(r,true)}
+  ${la.map(s=>`
+    <div class="swipe">
+      <button class="swipe-del" data-delh="${s.d}" tabindex="-1">Supprimer</button>
+      <button class="ligne hist" data-bilan="${s.d}"><b>${esc(appel(s.id,s.name))}</b><span class="dr">${jour(s.d)}</span>
+        <span class="so">${s.mins} min, ${s.vol.toLocaleString("fr-FR")} kg${s.leger&&s.id!=="R"?", reprise":""}${s.court?", 15 minutes":""}${s.lvl?`, niveau ${s.lvl}`:""}</span></button>
+    </div>`).join("")}
+  ${!la.length&&avant?`<button class="lien" data-mois="${ecartMois(avant.d)}">Voir la séance d'avant, en ${nomMois(ecartMois(avant.d)).toLowerCase()}</button>`:""}
+  <p class="fin-liste empty">${h.length?`En tout : ${pl(h.length,"séance")}, ${h.reduce((a,b)=>a+b.mins,0)} minutes. Touche une séance pour revoir le détail ou la supprimer.`
+    :"Finis une séance et elle apparaîtra ici."}</p>`;
 }
 
 function renderProgramme(){
@@ -2637,8 +2694,7 @@ function renderBody(){
   view.innerHTML=`
   <h1 class="page">Suivi</h1>
   <p class="sous">${sept?`${pl(sept,"séance")} ces 7 derniers jours.`:"Pas de séance ces 7 derniers jours."}</p>
-  <div class="group-h">${titreMois()}</div>
-  ${mois()}
+  ${blocMois()}
   <div class="group-h">Ce qui progresse</div>
   ${g.length?g.slice(0,4).map(x=>`<button class="ligne" data-fiche="${esc(x.n)}"><b>${esc(x.n)}</b><span class="dr">${fmt(x.a)} puis <strong>${fmt(x.b)} ${x.u}</strong></span></button>`).join("")
     +`<p class="fin-liste empty">Sur les quatre derniers mois, hors séances de reprise.</p>`
@@ -2660,16 +2716,6 @@ function renderBody(){
   ${blocPeriodes(vues,seances)}
   <details><summary>Progression par exercice</summary>${blocProgression()}</details>
 
-  <div class="group-h">Séances faites</div>
-  ${h.length?h.slice(0,ecran.tout?h.length:8).map(s=>`
-    <div class="swipe">
-      <button class="swipe-del" data-delh="${s.d}" tabindex="-1">Supprimer</button>
-      <button class="ligne hist" data-bilan="${s.d}"><b>${esc(appel(s.id,s.name))}</b><span class="dr">${jour(s.d)}</span>
-        <span class="so">${s.mins} min, ${s.vol.toLocaleString("fr-FR")} kg${s.leger&&s.id!=="R"?", reprise":""}${s.court?", 15 minutes":""}${s.lvl?`, niveau ${s.lvl}`:""}</span></button>
-    </div>`).join("")
-    +(h.length>8&&!ecran.tout?`<button class="ligne" id="tout"><span style="color:var(--signal);font-weight:600">Voir les ${h.length} séances</span></button>`:"")
-    +`<p class="fin-liste empty">En tout : ${pl(h.length,"séance")}, ${h.reduce((a,b)=>a+b.mins,0)} minutes. Touche une ligne pour revoir le détail ou la supprimer.</p>`
-    :`<p class="empty">Rien d'enregistré pour l'instant. Finis une séance et elle apparaîtra ici.</p>`}
   ${nav("suivi")}`;
 }
 
@@ -3316,7 +3362,7 @@ function surClic(ev){
     return;
   }
   if(b.id==="home") return aller("accueil");
-  if(b.id==="tout"){ ecran.tout=true; return render(); }
+  if(b.dataset.mois!=null) return allerMois(+b.dataset.mois);
   if(b.id==="b-import") return el("b-file").click();
   if(b.id==="w-lier") return connecterBalance();
   if(b.id==="w-relever") return releverBalance(false).then(()=>rafraichir());
@@ -3540,6 +3586,15 @@ view.addEventListener("change",ev=>{
    valeurs affichées par celles de la date visée. Les mêmes chiffres restent
    lisibles dans le tableau, en dessous. */
 let lect=null;
+/* Glisser le calendrier du Suivi : vers la droite on remonte d'un mois. */
+let tir=null;
+view.addEventListener("pointerdown",ev=>{ tir=ev.target.closest(".mois.large")?{x:ev.clientX,y:ev.clientY,id:ev.pointerId}:null; });
+view.addEventListener("pointercancel",()=>{ tir=null; });
+view.addEventListener("pointerup",ev=>{
+  if(!tir||ev.pointerId!==tir.id) return;
+  const dx=ev.clientX-tir.x, dy=ev.clientY-tir.y; tir=null;
+  if(Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(dy)) allerMois((ecran.mois||0)+(dx>0?1:-1));
+});
 view.addEventListener("pointerdown",ev=>{
   const svg=ev.target.closest("#cbs"); if(!svg) return;
   lect={svg, x:ev.clientX, y:ev.clientY, sens:null, id:ev.pointerId};

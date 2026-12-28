@@ -51,8 +51,10 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    (`FIXES`). Le rouge désigne les muscles qui travaillent. L'animation s'arrête au
    toucher, un glissé à l'horizontale tourne autour (le bouton rond aussi), et elle
    ne démarre pas si le téléphone limite les mouvements. `chargeSVG()`
-   dessine la charge avec la barre ENTIÈRE, ses deux côtés : un seul côté se lisait
-   comme la moitié du travail. `compo()` dit la même chose en toutes lettres.
+   dessine la charge en 3D avec la barre ENTIÈRE, ses deux côtés : un seul côté se lisait
+   comme la moitié du travail. Elle pose les morceaux de `gestes/charge.webp` (barre,
+   poignée, écrou, un disque par poids) de gauche à droite, `PIECES` dit où ils sont dans
+   la planche. Le nombre sous chaque disque vient de l'inventaire, jamais de l'image. `compo()` dit la même chose en toutes lettres.
 1 ter. CATALOGUE ET REMPLACEMENTS — `CATALOGUE` tient les exercices hors programme,
    `EQUIV` les groupes qui font le même travail : on ne remplace que dans un groupe.
    Un choix « à chaque fois » va dans `DATA.repl` (« séance|exercice d'origine »,
@@ -222,7 +224,8 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    couleur, il ne doit pas disparaître. Le quatrième cadre porte le volume
    d'entraînement sur le même axe de temps : une mise en regard, pas un coefficient.
    `borneBasse()` ancre la plage sur l'événement le plus récent, mesure ou séance.
-   `mois()` compte
+   `blocMois()` montre l'historique un mois à la fois (`ecran.mois`, 0 = ce mois-ci),
+   par les flèches ou en glissant le calendrier. `mois()` compte
    les jours venus : rien n'y marque un jour manqué, c'est voulu.
    Côté accueil : `nextSession()` choisit la séance mise en avant — le cycle
    `DATA.nextIdx`, repris où il s'est arrêté même au changement de semaine : le
