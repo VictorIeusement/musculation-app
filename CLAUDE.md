@@ -23,6 +23,8 @@ tester. Le déploiement est un `git push` sur `main` (GitHub Pages).
   les images. `VUES` y donne l'angle de départ de chaque geste. Un seul canvas pour toute
   l'app, posé sur l'image de `.fig[data-geste]` ; sans WebGL, l'image reste et rien ne
   manque. Un geste ajouté va dans les images, dans le `.bin` et dans `VUES`.
+- `gestes/evolution-<étape>-face.webp` et `-dos.webp` — le mannequin qui évolue, étapes
+  0 à 15, même modèle Blender. Jamais les traits ni les mesures de l'utilisateur.
 - `polices/figtree.woff2` — Figtree (licence OFL, texte à côté), servie par le
   site et jamais par Google : l'app doit fonctionner hors ligne.
 - `manifest.webmanifest`, `icone-*.png` — installation sur l'écran d'accueil.
@@ -247,6 +249,12 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    `DATA.tests` garde les quatre tests, un résultat par jour (`fusionTests()`). Ni la
    photo ni le pouls ne s'enregistrent. L'écran Prudence est un texte fixe, jamais
    déclenché ni masqué par un calcul. Aucune donnée de santé dans le code.
+
+6 ter. ÉVOLUTION — le mannequin gagne une étape toutes les trois séances (`etapeDe()`),
+   légères et courtes comprises. L'étape se déduit de l'historique et ne s'enregistre pas ;
+   une pause ne le fait jamais reculer. Les récompenses des paliers (6, 12, 24, 36), écrites
+   par l'utilisateur, vont dans `DATA.prix`, datées et réunies par `fusionPrix()`.
+   L'écran ne montre pas les étapes à venir. C'est un jeu, jamais une mesure du corps.
 
 ## Habillage
 Direction « Magnésie » : fond clair, un seul vert (`--signal`) pour ce qui se

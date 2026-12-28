@@ -233,6 +233,19 @@ if(t==="sombre"||(t==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)
   .sheet .enorme{font-size:min(17vw,72px);font-weight:760;letter-spacing:-.03em;line-height:1.05;margin-top:24px}
   .sheet .ex-suite{font-size:30px;font-weight:750;line-height:1.1;margin-top:44px}
 
+  /* ---------- mannequin qui évolue ---------- */
+  .evo{display:grid;grid-template-columns:76px minmax(0,1fr);gap:0 14px;align-items:center;width:100%;margin-top:18px;padding:10px;border-radius:var(--r);
+       background:var(--surface);border:1px solid var(--line);text-align:left;color:var(--ink)}
+  .evo img{width:76px;height:96px;object-fit:cover;object-position:50% 6%;border-radius:12px;background:#EFF2F1}
+  .evo b{display:block;font-size:18px;font-weight:700}
+  .evo em{display:block;font-style:normal;font-size:16px;line-height:1.35;color:var(--steel);margin-top:2px}
+  .jauge{display:block;height:8px;border-radius:4px;background:var(--concrete-2);margin:8px 0 6px;overflow:hidden}
+  .jauge i{display:block;height:100%;border-radius:4px;background:var(--signal)}
+  .corps{display:block;width:100%;height:min(440px,58vh);margin-top:12px;object-fit:contain;border-radius:var(--r);background:#EFF2F1}
+  .avap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+  .avap figure{margin:0} .avap figcaption{font-size:16px;color:var(--steel);text-align:center;margin-top:6px}
+  .avap .corps{height:300px;margin:0}
+
   /* ---------- options de séance ---------- */
   #options{position:fixed;inset:0;z-index:50;background:rgba(20,37,31,.55);display:flex;align-items:flex-end;color:var(--ink)}
   #options.hidden{display:none}
@@ -872,7 +885,7 @@ const ic=(k,t)=>`<svg class="ic" aria-hidden="true" width="${t||22}" height="${t
    2. DONNÉES
    ========================================================= */
 const KEY="workout:data";
-const BLANK={history:[],weights:{},reps:{},dur:{},rest:{},level:{},deleted:{},nextIdx:0,repl:{},gear:null,cur:null,body:[],bodyFrom:0,tests:[],balanceAt:0,balanceLiee:false};
+const BLANK={history:[],weights:{},reps:{},dur:{},rest:{},level:{},deleted:{},nextIdx:0,repl:{},gear:null,cur:null,body:[],bodyFrom:0,tests:[],prix:{},balanceAt:0,balanceLiee:false};
 let DATA=JSON.parse(JSON.stringify(BLANK));
 let persistent=true;
 
@@ -953,7 +966,7 @@ function merge(a,b){
     history:Object.keys(seen).map(k=>seen[k]).sort((x,y)=>y.d-x.d),
     weights:both("weights"), reps:both("reps"), dur:both("dur"), rest:both("rest"), level:both("level"),
     deleted:trimDeleted(dead), repl:fusionRepl(a.repl,b.repl),
-    body:fusionCorps(a.body,b.body), tests:fusionTests(a.tests,b.tests),
+    body:fusionCorps(a.body,b.body), tests:fusionTests(a.tests,b.tests), prix:fusionPrix(a.prix,b.prix),
     bodyFrom:(newer.bodyFrom!=null?newer.bodyFrom:older.bodyFrom)||0,
     gear:newer.gear||older.gear,
     nextIdx:newer.nextIdx!=null?newer.nextIdx:0,
@@ -1177,6 +1190,7 @@ function lireExport(txt){
      &&["kg","fat","fatpc","muscle","water","bone"].every(c=>m[c]==null||nombre(m[c]))))) throw new Error("body");
   if(d.repl!=null&&!(estObjet(d.repl)&&Object.values(d.repl).every(replValide))) throw new Error("repl");
   if(d.tests!=null&&!(Array.isArray(d.tests)&&d.tests.every(testValide))) throw new Error("tests");
+  if(d.prix!=null&&!(estObjet(d.prix)&&Object.values(d.prix).every(prixValide))) throw new Error("prix");
   ["updated","nextIdx","bodyFrom"].forEach(k=>{ if(d[k]!=null&&!(nombre(d[k])&&d[k]>=0)) throw new Error(k); });
   const g=d.gear, disques=l=>Array.isArray(l)&&l.every(p=>estObjet(p)&&nombre(p.w)&&p.w>0&&nombre(p.n));
   if(g!=null&&!(estObjet(g)&&nombre(g.bar)&&disques(g.plates)
@@ -2125,7 +2139,8 @@ let ecran={k:"accueil"};
 const ECRANS={accueil:renderHome, programme:renderProgramme, seance:renderSeance, court:renderCourt, fiche:renderFiche, remplacer:renderRemplacer, placer:renderPlacer,
               suivi:renderBody, bilan:()=>renderDone(ecran.h,ecran.frais),
               reglages:renderReglages, pendant:renderPendant, affichage:renderAffichage, gear:renderGear, sauvegarde:renderSauvegarde, balance:renderBalance,
-              coach:renderCoach, pourquoi:renderPourquoi, conseils:renderConseils, tests:renderTests, testsaisie:renderTestSaisie, prudence:renderPrudence};
+              coach:renderCoach, pourquoi:renderPourquoi, conseils:renderConseils, tests:renderTests, testsaisie:renderTestSaisie, prudence:renderPrudence,
+              evolution:renderEvolution, palier:renderPalier};
 /* Un onglet revient toujours à l'accueil. Les autres écrans retiennent d'où l'on
    vient (`de`) et à quelle hauteur (`y`). */
 const ONGLETS=["accueil","programme","coach","suivi","reglages"];
@@ -2169,7 +2184,7 @@ function retourArriere(){
 }
 /* Une synchronisation terminée en fond ne redessine pas un formulaire en cours
    de saisie : ce qu'on y tape serait perdu. */
-function rafraichir(){ if(!S&&!["gear","sauvegarde","bilan","court","testsaisie"].includes(ecran.k)&&!(document.activeElement&&document.activeElement.id==="cherche")) render(); }
+function rafraichir(){ if(!S&&!["gear","sauvegarde","bilan","court","testsaisie","palier"].includes(ecran.k)&&!(document.activeElement&&document.activeElement.id==="cherche")) render(); }
 
 function listeExos(p,leger,n){
   return vrais(p).slice(0,n).map(e=>`<button class="ligne" data-fiche="${esc(e.n)}"><b>${esc(e.n)}</b><span class="dr">${paramsOf(p.id,e,leger)}</span>${e.duo&&p.ex.some(x=>x.n===e.duo)?`<span class="so">En alternance avec ${esc(e.duo)}</span>`:""}</button>`).join("");
@@ -2201,6 +2216,8 @@ function renderHome(){
     ${r?`<button class="lien" id="${leger?"plein":"doux"}">${leger?"Mes charges d'avant":"Reprendre plus léger"}</button>`:"<span></span>"}
     <button class="lien" data-nav="programme">Changer de séance</button>
   </div>
+  ${carteEvolution()}
+  <div style="height:18px"></div>
   ${listeExos(p,leger,3)}
   <button class="ligne" data-seance="${idx}"><span style="color:var(--signal);font-weight:600">Voir les ${vrais(p).length} exercices</span></button>
   ${nav("accueil")}`;
@@ -2214,6 +2231,7 @@ function renderRepos(der,idx,ecart){
   <p class="date">${jourLong(Date.now())}</p>
   <h1 class="grand">${ecart?"Repos":"C'est fait pour aujourd'hui"}</h1>
   <p class="sous">${esc(appel(der.id))} faite ${ecart?"hier":"aujourd'hui"}. ${ecart?"Les muscles se refont entre deux séances.":"La suite peut attendre après-demain."}</p>
+  ${carteEvolution()}
   <div class="group-h">${titreMois()}</div>
   ${mois()}
   <div class="group-h">La prochaine : ${esc(appel(p.id,p.name)).replace("Séance","séance")}</div>
@@ -2690,6 +2708,8 @@ function renderBody(){
   view.innerHTML=`
   <h1 class="page">Suivi</h1>
   <p class="sous">${sept?`${pl(sept,"séance")} ces 7 derniers jours.`:"Pas de séance ces 7 derniers jours."}</p>
+  ${carteEvolution()}
+  <div style="height:18px"></div>
   ${blocMois()}
   <div class="group-h">Ce qui progresse</div>
   ${g.length?g.slice(0,4).map(x=>`<button class="ligne" data-fiche="${esc(x.n)}"><b>${esc(x.n)}</b><span class="dr">${fmt(x.a)} puis <strong>${fmt(x.b)} ${x.u}</strong></span></button>`).join("")
@@ -3254,6 +3274,78 @@ function noterTests(){
   DATA.tests=fusionTests([t],DATA.tests); save(); toast("Résultats enregistrés"); aller("tests");
 }
 
+/* =========================================================
+   6 ter. ÉVOLUTION
+   Le mannequin gagne une étape toutes les trois séances, quelles qu'elles soient :
+   légère, courte ou complète, c'est d'être venu qui compte. Il ne recule jamais
+   pour une pause. L'étape n'est pas enregistrée, elle se déduit de l'historique.
+   Seules les récompenses choisies vont dans `DATA.prix`, par palier et datées.
+   ========================================================= */
+const PAR_ETAPE=3, ETAPES=15, PALIERS=[6,12,24,36];
+const etapeDe=n=>Math.min(ETAPES,Math.floor(n/PAR_ETAPE));
+const corpsDe=(k,dos)=>`gestes/evolution-${k}-${dos?"dos":"face"}.webp`;
+const prixValide=x=>estObjet(x)&&nombre(x.d)&&typeof x.t==="string";
+function fusionPrix(a,b){
+  const o={};
+  [a,b].forEach(m=>Object.entries(estObjet(m)?m:{}).forEach(([k,x])=>{ if(prixValide(x)&&(!o[k]||x.d>o[k].d)) o[k]=x; }));
+  return o;
+}
+const prixDe=n=>{ const x=(DATA.prix||{})[n]; return prixValide(x)?x.t:""; };
+const nomEtape=k=>k?`Étape ${k} sur ${ETAPES}`:"Le départ";
+function resteEtape(n){
+  return etapeDe(n)>=ETAPES?"Il est allé au bout. Toi, tu continues.":`Encore ${pl(PAR_ETAPE-n%PAR_ETAPE,"séance")} et il change.`;
+}
+function carteEvolution(){
+  const n=DATA.history.length, k=etapeDe(n);
+  return `<button class="evo" data-evolution><img src="${corpsDe(k)}" alt="">
+    <span><b>${k?nomEtape(k):"Ton mannequin"}</b><span class="jauge"><i style="width:${Math.min(100,n/(ETAPES*PAR_ETAPE)*100).toFixed(1)}%"></i></span><em>${resteEtape(n)}</em></span></button>`;
+}
+/* À la fin d'une séance : le départ et maintenant si l'étape vient de changer (d'une
+   étape à la suivante, l'écart se verrait à peine), et la récompense si un palier vient de tomber. */
+function finEvolution(){
+  const n=DATA.history.length, k=etapeDe(n), pal=PALIERS.includes(n);
+  const change=k&&n%PAR_ETAPE===0&&n<=ETAPES*PAR_ETAPE;
+  return (change?`<div class="group-h">Ton mannequin a changé</div>
+    <div class="avap">${[[0,"Au départ"],[k,"Maintenant"]].map(([e,t])=>`<figure><img class="corps" src="${corpsDe(e)}" alt=""><figcaption>${t}</figcaption></figure>`).join("")}</div>
+    <button class="lien" data-evolution>Voir son évolution</button>`:carteEvolution())
+   +(pal?`<div class="prop"><b>Palier de ${n} séances atteint</b><p>${prixDe(n)?"Ta récompense : "+esc(prixDe(n)):"Tu l'as mérité, choisis ta récompense."}</p>
+      ${prixDe(n)?"":`<div class="choix2" style="grid-template-columns:1fr"><button class="oui" data-palier="${n}">Choisir ma récompense</button></div>`}</div>`:"");
+}
+/* On remonte jusqu'au départ, jamais plus loin que l'étape atteinte : la suite se découvre. */
+function renderEvolution(){
+  const n=DATA.history.length, ici=etapeDe(n), k=Math.min(ici,ecran.etape??ici), dos=!!ecran.dos;
+  const fleche=(v,nom,cl)=>`<button data-etape="${v}" class="${cl}" aria-label="${nom}"${v<0||v>ici?" disabled":""}>${ic("retour",26)}</button>`;
+  view.innerHTML=`
+  <div class="haut"><button class="lien" id="ferme-fiche">${ic("retour")}Retour</button></div>
+  <h1>Ton évolution</h1>
+  <p class="sous">${n?pl(n,"séance")+(n>1?" faites. ":" faite. "):""}${resteEtape(n)}</p>
+  <img class="corps" src="${corpsDe(k,dos)}" alt="Le mannequin, ${dos?"de dos":"de face"}, ${nomEtape(k).toLowerCase()}">
+  <div class="tete-mois" style="margin-top:12px">${fleche(k-1,"Étape précédente","")}
+    <div aria-live="polite"><b>${nomEtape(k)}</b><span>${k===ici?"Où tu en es":k?`À ${k*PAR_ETAPE} séances`:"Avant la première séance"}</span></div>
+    ${fleche(k+1,"Étape suivante","apres")}</div>
+  <div class="puces" style="grid-template-columns:1fr 1fr">${[[0,"De face"],[1,"De dos"]].map(([v,t])=>`<button data-cote="${v}" aria-pressed="${dos===!!v}">${t}</button>`).join("")}</div>
+  <div class="group-h">Tes récompenses</div>
+  ${PALIERS.map(p=>`<button class="ligne" data-palier="${p}"><b>${p} séances</b><span class="dr">${n>=p?"<strong>Atteint</strong>":"encore "+(p-n)}</span>
+    <span class="so"${prixDe(p)?"":` style="color:var(--signal);font-weight:600"`}>${prixDe(p)?esc(prixDe(p)):"Choisir ma récompense"}</span></button>`).join("")}
+  <p class="fin-liste empty">Il change toutes les ${PAR_ETAPE} séances, même légères ou de 15 minutes. Une pause ne le fait jamais reculer. C'est un jeu, pas une mesure de ton corps.</p>
+  ${nav("suivi")}`;
+}
+function renderPalier(){
+  const n=ecran.n;
+  view.innerHTML=`
+  <div class="haut"><button class="lien" id="ferme-fiche">${ic("retour")}Retour</button></div>
+  <h1>À ${n} séances</h1>
+  <p class="sous"><label for="prix">Qu'est-ce que tu t'offres ?</label></p>
+  <input class="cherche" id="prix" maxlength="80" autocomplete="off" value="${esc(prixDe(n))}" placeholder="Un resto, une paire de baskets">
+  <p class="empty">Quelque chose qui te fait vraiment envie. Tu peux changer d'avis quand tu veux.</p>
+  <button class="solid" id="prix-ok" style="margin-top:12px">Enregistrer</button>
+  ${nav("suivi")}`;
+}
+function noterPrix(){
+  DATA.prix=Object.assign({},DATA.prix,{[ecran.n]:{t:el("prix").value.trim(),d:Date.now()}});
+  save(); toast("C'est noté"); revenir();
+}
+
 function donnerAvis(a){ const h=vivant(ecran.h); h.avis=a; h.maj=Date.now(); save(); }
 
 
@@ -3297,6 +3389,7 @@ function renderDone(d,frais=true){
   view.innerHTML=`
   <h1 class="grand" style="padding-top:32px;margin:0">C'est fait.</h1>
   <p class="sous">${d.mins} minute${d.mins>1?"s":""}, ${pl(n,"exercice")}</p>
+  ${finEvolution()}
   <div class="group-h" style="margin-top:24px">Comment c'était ?</div>
   <div class="trois">${[["facile","Trop facile"],["bien","Bien"],["dur","Trop dur"]].map(([k,t])=>`<button data-avis="${k}" aria-pressed="${d.avis===k}">${t}</button>`).join("")}</div>
   ${dernier?`<div class="group-h">${esc(dernier.n)}</div><p class="empty" style="padding:0 0 8px">Combien de répétitions aurais-tu pu faire en plus à la dernière série ? 0 si tu étais au bout.</p>${boutonsRes(dernier,d.d)}`:""}
@@ -3358,6 +3451,11 @@ function surClic(ev){
     return;
   }
   if(b.id==="home") return aller("accueil");
+  if(b.dataset.evolution!=null) return aller("evolution");
+  if(b.dataset.palier) return aller("palier",{n:+b.dataset.palier});
+  if(b.id==="prix-ok") return noterPrix();
+  if(b.dataset.etape!=null){ ecran.etape=+b.dataset.etape; return render(); }
+  if(b.dataset.cote!=null){ ecran.dos=b.dataset.cote==="1"; return render(); }
   if(b.dataset.mois!=null) return allerMois(+b.dataset.mois);
   if(b.id==="b-import") return el("b-file").click();
   if(b.id==="w-lier") return connecterBalance();
