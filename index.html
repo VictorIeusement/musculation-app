@@ -1743,7 +1743,7 @@ function reculer(){
    En récupération : la série qui vient de finir, corrigeable d'un toucher, puis
    la suite, avec la charge à monter quand elle change. Pendant un effort au
    temps : les consignes, qu'il faut pouvoir lire sans quitter le décompte. */
-/* « Combien aurais-tu pu en faire de plus ? » se demande une fois par exercice,
+/* « Combien de répétitions aurais-tu pu faire en plus ? » se demande une fois par exercice,
    après sa dernière série, et seulement si le nombre visé est atteint : en
    dessous, on connaît déjà la réponse. Elle s'inscrit dans cette série (`res`,
    4 pour « 4 ou plus ») et sert au Coach. Deux exercices alternés finissent
@@ -1755,9 +1755,9 @@ function reserveDe(log,ex){
     return e&&l.t==="reps"&&l.load!=="none"&&l.res==null&&l.r>0&&l.r>=(l.pr||0)&&l.set>=e.sets;
   })||null;
 }
-const phraseRes=v=>v===0?"rien en réserve":v>=4?"4 ou plus en réserve":v+" en réserve";
+const phraseRes=v=>v===0?"aucune de plus possible":v>=4?"au moins 4 de plus possibles":v===1?"1 de plus possible":v+" de plus possibles";
 const CHOIX_RES=[0,1,2,3,4];
-const boutonsRes=(l,cle)=>`<div class="cinq">${CHOIX_RES.map(v=>`<button data-res="${v}" data-rn="${esc(l.n)}"${cle?` data-d="${cle}"`:""} aria-pressed="${l.res===v}" aria-label="${v===4?"4 ou plus":v} de plus">${v===4?"4+":v}</button>`).join("")}</div>`;
+const boutonsRes=(l,cle)=>`<div class="cinq">${CHOIX_RES.map(v=>`<button data-res="${v}" data-rn="${esc(l.n)}"${cle?` data-d="${cle}"`:""} aria-pressed="${l.res===v}" aria-label="${v===4?"4 répétitions ou plus":pl(v,"répétition")} en plus">${v===4?"4+":v}</button>`).join("")}</div>`;
 const phraseObj=(e,i)=>e.type==="time"?duree(S.dur[i]):S.reps[i]+" fois"+(e.load==="bar"||e.load==="db"?" "+fmt(S.w[i])+" kg":"");
 function peindreEnsuite(){
   const n=el("t-next"), e=S&&S.p.ex[S.i];
@@ -1778,7 +1778,7 @@ function peindreEnsuite(){
   let haut="";
   const q=corrige?null:reserveDe(S.log,S.p.ex);
   if(q){
-    haut=`<div class="fait">${esc(q.n)} terminé</div><p class="gris" style="margin:-6px 0 10px">Combien aurais-tu pu en faire de plus ?</p>${boutonsRes(q)}
+    haut=`<div class="fait">${esc(q.n)} terminé</div><p style="margin:-4px 0 2px">Combien de répétitions aurais-tu pu faire en plus ?</p><p class="gris" style="margin:0 0 10px">À la dernière série. 0 si tu étais au bout.</p>${boutonsRes(q)}
       ${q===l?`<button class="lien" id="corriger">Corriger : ${l.r} répétition${l.r>1?"s":""} faite${l.r>1?"s":""}</button>`:""}`;
   } else if(l&&l.res!=null&&!corrige){
     haut=`<div class="fait">${esc(l.n)} terminé</div><p class="gris" style="margin-top:-6px">${l.r} répétition${l.r>1?"s":""} à la dernière série, ${phraseRes(l.res)}.</p>
@@ -2905,7 +2905,7 @@ function retenir(h){
         x:`Objectif : ${bas.cible}.`+(r&&r.court?` Tu as repris après ${r.fait} s au lieu de ${r.prevu}.`:"")});
     }
     const bout=faits.find(l=>finDe(h,l.n)===0);
-    if(out.length<3&&bout) out.push({t:`${bout.n} : tu étais au bout`,x:"Le nombre visé est atteint, sans réserve. On garde la même charge."});
+    if(out.length<3&&bout) out.push({t:`${bout.n} : tu étais au bout`,x:"Le nombre visé est atteint, sans une répétition de plus possible. On garde la même charge."});
     const r=reposDe((h.log||[]).filter(l=>l.load!=="none"));
     if(out.length<3&&r&&r.court) out.push({t:"Repos un peu courts",x:`${r.fait} s en moyenne, pour ${r.prevu} prévues.`});
   }
@@ -3006,7 +3006,7 @@ function propositions(h0){
     const res=finDe(h,e.n), large=res!=null&&res>=RESERVE_LARGE;
     if(res!=null&&res<RESERVE_MINI(e)) return;       // réussi, mais au bout : on consolide
     if(!deux&&!large&&h.avis!=="facile") return;
-    haut.push(()=>propEx(p,e,"haut",large?`Toutes tes séries sont réussies, et tu aurais pu en faire ${res>=4?"4 ou plus":res} de plus.`:deux?"Toutes tes séries sont réussies, deux séances de suite.":"Toutes tes séries sont réussies, et tu as trouvé la séance trop facile.",
+    haut.push(()=>propEx(p,e,"haut",large?`Toutes tes séries sont réussies, et tu aurais pu faire ${res>=4?"au moins 4":res} répétitions de plus.`:deux?"Toutes tes séries sont réussies, deux séances de suite.":"Toutes tes séries sont réussies, et tu as trouvé la séance trop facile.",
       "Tu as de la marge. On gagne des répétitions d'abord. Une fois en haut, la charge monte et les répétitions redescendent.",()=>levelUp(p.id,[e.n])));
     if(large) haut.unshift(haut.pop());              // la marge la plus nette passe devant
   });
@@ -3237,7 +3237,7 @@ function renderDone(d,frais=true){
   <p class="sous">${d.mins} minute${d.mins>1?"s":""}, ${pl(n,"exercice")}</p>
   <div class="group-h" style="margin-top:24px">Comment c'était ?</div>
   <div class="trois">${[["facile","Trop facile"],["bien","Bien"],["dur","Trop dur"]].map(([k,t])=>`<button data-avis="${k}" aria-pressed="${d.avis===k}">${t}</button>`).join("")}</div>
-  ${dernier?`<div class="group-h">${esc(dernier.n)}</div><p class="empty" style="padding:0 0 8px">Combien aurais-tu pu en faire de plus, à la dernière série ?</p>${boutonsRes(dernier,d.d)}`:""}
+  ${dernier?`<div class="group-h">${esc(dernier.n)}</div><p class="empty" style="padding:0 0 8px">Combien de répétitions aurais-tu pu faire en plus à la dernière série ? 0 si tu étais au bout.</p>${boutonsRes(dernier,d.d)}`:""}
   <div class="group-h">Ce que je retiens</div>${blocPoints(retenir(d))}
   ${blocSuite(d)}
   <div class="group-h">${titreMois()}</div>${mois()}

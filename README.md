@@ -49,7 +49,7 @@ l'app. Chacun peut en remplacer un autre qui fait le même travail, pour une sé
 (Options, pendant la séance) ou à chaque fois. Les charges et l'historique suivent
 le nom de l'exercice : revenir à l'ancien retrouve tout.
 
-**Combien aurais-tu pu en faire de plus ?** La question vient après la dernière
+**Combien de répétitions aurais-tu pu faire en plus ?** La question vient après la dernière
 série d'un exercice, si le nombre visé est atteint. Le Coach s'en sert.
 
 **Réglages du téléphone.** Son, vibration, écran allumé, version sombre : ces choix

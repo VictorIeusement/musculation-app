@@ -155,7 +155,7 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    `keepAwake()` doit tester `wake.released` : le téléphone relâche le verrou de
    veille tout seul dès que l'app passe en arrière-plan, et le sentinel périmé
    reste en main. Sans ce test, l'écran s'éteint pour tout le reste de la séance.
-   « Combien aurais-tu pu en faire de plus ? » : `reserveDe()` pose la question une
+   « Combien de répétitions aurais-tu pu faire en plus ? » : `reserveDe()` pose la question une
    fois par exercice, après sa dernière série, seulement si le nombre visé est
    atteint. La réponse va dans `res` de cette série (4 = 4 ou plus). Une séance qui
    finit sans récupération la pose sur l'écran de fin.
