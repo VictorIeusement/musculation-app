@@ -6,11 +6,17 @@ Site statique d'une seule page. Pas de framework, pas de bundler, pas de
 tester. Le déploiement est un `git push` sur `main` (GitHub Pages).
 
 ## Fichiers
-- `index.html` — toute l'application : styles, données du programme, logique.
+- `index.html` — toute l'application, images et police à part : styles, données du programme, logique.
 - `sw.js` — service worker, stratégie réseau d'abord avec repli sur le cache.
   Il ne garde que les fichiers de l'app, jamais une réponse du Worker ni une
   page d'erreur.
   Le nom du cache (`CACHE`) est à incrémenter si le cache doit être purgé de force.
+  Les images et la police sont servies depuis le cache D'ABORD : en changer une
+  sans incrémenter `CACHE` ne la montrerait jamais aux téléphones déjà équipés.
+- `gestes/` — l'image 3D de chaque exercice (WebP, animée et fixe). Rendues hors
+  dépôt avec Blender, corps MakeHuman (CC0). Fichiers générés, à ne pas retoucher.
+- `polices/figtree.woff2` — Figtree (licence OFL, texte à côté), servie par le
+  site et jamais par Google : l'app doit fonctionner hors ligne.
 - `manifest.webmanifest`, `icone-*.png` — installation sur l'écran d'accueil.
 - `sync/worker.js`, `sync/wrangler.toml` — Worker Cloudflare + KV, déployé
   séparément avec `npx wrangler deploy`. Le secret Wrangler `SYNC_KEY` est le
@@ -22,26 +28,22 @@ tester. Le déploiement est un `git push` sur `main` (GitHub Pages).
 ## Organisation de `index.html`
 Le `<script>` principal est découpé en sections numérotées en commentaires :
 1. PROGRAMME — constante `PROGRAM` : 3 séances, chacune avec ses exercices
-   (`n`, `type` reps ou time, `sets`, `reps`/`dur`, `rest`, `load`, `def`, `side`, `cues`).
+   (`n`, `type` reps ou time, `sets`, `reps`/`dur`, `rest`, `load`, `def`, `side`,
+   puis `geste` l'image, `mus`/`mus2` les muscles, `faire` les étapes, `cues` les
+   points d'attention, `stop` la mise en garde, `duo` l'exercice suivant avec
+   lequel il s'alterne). `n` est la clé de tout
+   l'historique : ne jamais renommer un exercice. Un exercice retiré passe dans
+   `ANCIENS` avec sa fiche, un exercice ajouté porte `depuis` : sans eux les bilans
+   des vieilles séances perdraient des lignes ou en inventeraient.
+   Exercices alternés : `duo` va sur le premier, le second est placé juste après.
+   `ordreDe()` déroule alors A1, B1, repos, A2, B2, repos… et `advance()`/`reculer()`
+   s'y déplacent : ne jamais avancer en touchant `S.i` ou `S.set` à la main.
    `estimate()` calcule la durée d'une séance : elle doit rester sous 45 minutes.
-1 bis. FIGURES — `FIG` : une illustration par exercice, dessinée en SVG dans la
-   page, repère 120×80, sol à y=72. Pictogramme réglé sur environ huit têtes,
-   épaisseurs hiérarchisées (cuisse 5, mollet 4, bras 3,6, avant-bras 3) et
-   tronc plein : des membres d'égale largeur et une tête ronde surdimensionnée
-   ne donnent qu'un pantin enfantin. Le membre passant devant le corps est
-   d'abord tracé à la couleur de la surface, plus large — sans ce liseré il se
-   fond dans le tronc sur les mouvements penchés.
-   **Vue de profil, sauf mention `v:"face"`.** Conséquence à ne pas oublier :
-   une barre dont l'axe traverse les épaules s'y voit PAR LA TRANCHE, donc en
-   disque (`disque()`), jamais en trait horizontal (`barreFace()`, réservé aux
-   figures dessinées de face) — sinon on ne sait plus si la barre est parallèle
-   aux épaules ou dans l'axe du corps. Même règle pour le banc : allongé dans
-   son axe, il se dessine en planche (`banc()`) ; assis ou appuyé EN TRAVERS —
-   dips, hip thrust — sa longueur part vers l'observateur et il se voit par le
-   bout (`bancTranche()`). Un haltère unique tenu à deux mains au-dessus de la
-   tête a son axe vertical : `haltDebout()`, pas `halt()`. C'est la même erreur
-   à chaque fois, la profondeur perdue ; le test de non-régression la vérifie. `figureDe()` rend le SVG et annonce la
-   vue aux lecteurs d'écran, `videoDe()` fabrique le lien de recherche vidéo.
+1 bis. GESTES — `figureDe(e)` rend l'image 3D de l'exercice, animée ou fixe
+   (`FIXES`). Le rouge désigne les muscles qui travaillent. L'animation s'arrête au
+   toucher et ne démarre pas si le téléphone limite les mouvements. `chargeSVG()`
+   dessine la charge avec la barre ENTIÈRE, ses deux côtés : un seul côté se lisait
+   comme la moitié du travail. `compo()` dit la même chose en toutes lettres.
 2. DONNÉES — `localStorage` (clé `workout:data`), export/import JSON, et
    sauvegarde chiffrée : `localSave()` écrit en local, `save()` ajoute
    l'horodatage et déclenche `syncNow()`, `merge()` réunit deux états sans rien
@@ -95,9 +97,8 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    `DATA.rest` par exercice. `levelUp()` applique un cran (répétitions, puis
    charge, puis récupération) ; `raiseLevel()` est le seul point d'entrée : il
    tient le budget de 45 minutes et refuse un cran qui ne changerait rien.
-   `lowerEx()` fait l'inverse, mais sur UN exercice seulement : « trop facile »
-   se juge sur la séance entière et à la fin, « trop dur » sur un exercice et
-   tout de suite. L'asymétrie est voulue, ne pas la « corriger ». Quand le cran
+   `lowerEx()` fait l'inverse, sur UN exercice : en pleine séance, « trop dur » se
+   juge tout de suite et sur celui-là. Quand le cran
    de charge retirerait plus de 15 % du poids — inventaire court — c'est une
    répétition qui part à la place. Même seuil à la montée (`GRAND_SAUT`) : un
    cran de plus de 15 % demande `MAX_REPS` répétitions gagnées et se reprend à
@@ -105,17 +106,37 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    une progression réglée exercice par exercice.
    Pendant la récupération, `S.i` désigne déjà la suite : « trop dur » passe par
    `exConcerne()` pour viser l'exercice qui vient de finir.
+   À la fin, « Comment c'était ? » parle de la séance entière : `donnerAvis()` monte
+   d'un cran, ou baisse chaque exercice fait (`baisseSeance()`). Il repart toujours
+   des réglages d'avant la réponse, sinon changer d'avis empilerait les crans.
+   `calerSurLeFait()` recale les réglages sur la dernière séance réelle : une charge
+   ne reste en mémoire que si elle a été soulevée ou méritée. Une ancienne règle
+   avait inscrit 45 kg au couché après 4 × 9 à 35, seul et sans pareur. Rejouée au
+   chargement, à l'import, à la fusion et à la montée ; elle ne dépend que de
+   l'historique, donc deux appareils tombent sur le même résultat.
+2 quinquies. REPRISE ET QUINZE MINUTES — deux variantes d'une séance du programme,
+   décrites par `S.v` et recopiées dans l'historique (`leger`, `court`, `ex`).
+   `repriseEnCours()` : après 14 jours sans séance, les trois suivantes sont à deux
+   séries, à la plus grande charge composable sous 86 % (`ALLEGE`). Après
+   28 jours, elles sont précédées de quatre séances « tout le corps » (`CORPS`,
+   identifiant `R`). `CORPS` est hors du cycle : elle ne fait pas avancer `nextIdx`,
+   ses objectifs viennent de `objectif()` et de `s2` (deuxième palier, `palier2()`),
+   jamais des réglages. Toute recherche d'une séance par identifiant passe par
+   `seanceDe()` ou `SEANCES`, pas `PROGRAM`, qui ne contient que A, B et C.
+   Une séance légère ne touche JAMAIS aux réglages et ne sert de référence ni à la
+   progression ni à `calerSurLeFait()`. Le refus est une préférence d'appareil
+   (`workout:plein`).
 3. SON, VIBRATION, VEILLE — `AudioContext` créé au premier geste utilisateur, `wakeLock`.
 4. TIMER — décompte basé sur un horodatage de fin, pour rester juste après une
    mise en arrière-plan. `stop()` exécute la suite du minuteur, `cancel()` le
    referme sans l'exécuter : quitter ou sauter un exercice pendant une
    récupération passe par `cancel()`, sinon la séance avancerait au passage.
-   La feuille se replie (`basculerReduction()`, préférence à part dans
-   `workout:mini`, jamais dans `DATA`). `reserverSousLaFeuille()` mesure sa
-   hauteur réelle pour caler la réserve sous le contenu ET remonter `.foot`
-   au-dessus d'elle : les deux sont en `position:fixed` au même bord, et sans ça
-   le pied de séance — « Série validée », « Trop dur », « Arrêter » — reste
-   dessous, injoignable pendant toute la récupération.
+   Il occupe tout l'écran, vert puis ambre à zéro, et la page dessous est inerte.
+   Tout ce qui doit rester possible pendant une récupération — revenir, « trop dur »,
+   passer, arrêter — vit dans `ouvrirOptions()`, par-dessus. Pendant un effort au
+   temps, `peindreEnsuite()` garde les consignes à l'écran. À l'ambre le bouton
+   devient « Série faite » : il ignore les 900 premières millisecondes, le temps
+   qu'un doigt déjà parti ne valide pas une série qui n'a pas eu lieu.
    L'alarme (`alarmeDemarre()`) se répète jusqu'au premier contact, plafonnée :
    sonner dans le vide use la batterie et la patience. Onde carrée, pas
    sinusoïde — à volume égal elle porte bien plus loin.
@@ -140,7 +161,8 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    les additionner rendrait l'historique incomparable du jour au lendemain.
    Une séance enregistrée avant ce journal n'a pas de prévu : `bilan()` le
    reconstitue à partir de la PREMIÈRE série — répétitions et durée comprises,
-   pas seulement la charge — et écarte de la moyenne les exercices sans trace,
+   pas seulement la charge — et écarte de la moyenne les exercices sans trace
+   ou passés (s'arrêter après le premier exercice est permis),
    plutôt que de faire passer une absence pour un échec. Se rabattre sur le
    programme de base comparerait à un objectif que la séance n'avait pas : au
    niveau 2, faire exactement sa cible donnait 125 %.
@@ -158,44 +180,35 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    seule fois** ; la récupération ne fait que s'afficher par-dessus et sa fin ne
    rejoue pas l'avancement.
 6. RENDU, 7. INTERACTIONS, 8. DÉMARRAGE.
+   `ecran` retient l'écran affiché hors séance et `aller()` en change ;
+   `rafraichir()` redessine après une synchronisation, sans toucher à un formulaire
+   en cours de saisie. Quatre onglets : Aujourd'hui, Programme, Suivi, Réglages.
+   Dans une série, les molettes ne redessinent que `#reglages-serie`, sinon
+   l'animation repartirait à zéro à chaque appui.
    Écran « Suivi » : `courbes()` trace trois petits graphiques superposés plutôt
    qu'un axe commun — poids, masse musculaire et masse grasse n'ont pas le même
-   ordre de grandeur, et un axe partagé écraserait les variations de poids. Un
-   tracé par cadre, donc pas de légende : le titre nomme la série. Les trois
-   teintes de `SERIES` sont validées pour les daltonismes ET pour le
-   contraste sur la surface sombre — la palette d'origine, réglée pour un fond
-   clair, y tombait à 2,4:1. Ne pas les changer sans revalider les six contrôles. Le tableau sous les courbes est la version lisible sans
-   couleur, et il ne doit pas disparaître. Le quatrième cadre porte le volume
-   d'entraînement sur le même axe de temps : c'est là que se lit le lien avec
-   les courbes, et c'est volontairement une mise en regard, pas un coefficient —
-   sur si peu de points il serait faussement précis. `borneBasse()` ancre la
-   plage sur l'événement le plus récent, mesure ou séance, et l'axe couvre les
-   deux sources, sinon les barres déborderaient du cadre.
+   ordre de grandeur. Un tracé par cadre, donc pas de légende : le titre nomme la
+   série. Les trois teintes de `SERIES` sont validées sur le fond clair ; ne pas les
+   changer sans revalider. Le tableau sous les courbes est la version lisible sans
+   couleur, il ne doit pas disparaître. Le quatrième cadre porte le volume
+   d'entraînement sur le même axe de temps : une mise en regard, pas un coefficient.
+   `borneBasse()` ancre la plage sur l'événement le plus récent, mesure ou séance.
+   `progres()` choisit UN fait vérifiable pour la fin de séance, et `mois()` compte
+   les jours venus : rien n'y marque un jour manqué, c'est voulu.
    Côté accueil : `nextSession()` choisit la séance mise en avant — le cycle
    `DATA.nextIdx`, repris où il s'est arrêté même au changement de semaine : le
    retour à A chaque lundi écartait la C à deux séances par semaine. `paramsOf()` rend les paramètres réels d'un exercice (séries, répétitions,
    charge ou durée, récup), niveau de difficulté compris.
 
 ## Habillage
-Quatre niveaux typographiques, à respecter : **titre d'écran** (`.top.page h1`,
-30 px), **groupe** (`.group-h`, 18 px encre, filet au-dessus), **sous-section**
-(`.section-h`, 12 px capitales espacées acier, sans filet), **texte** (`.empty`,
-13,5 px acier). L'accueil est la seule exception : son `h1` est un surtitre de
-15 px, parce que c'est le bloc « Prochaine séance » qui y porte le regard.
-Le filet appartient au groupe et à lui seul : quand `.empty` en portait un
-aussi, deux traits marquaient deux choses différentes et on ne savait plus
-lequel séparait quoi. La respiration se met AVANT un titre, elle appartient à la
-section qui s'ouvre.
-
-Direction « cockpit » : fond sombre, chiffres lumineux, un seul accent
-(`--signal`) pour ce qui est actif ou primaire. Tout passe par les variables de
-`:root` — `--concrete` le fond, `--surface` les cartes et feuilles, `--ink` le
-texte, `--steel` le secondaire, `--hot` l'alerte. Ne jamais écrire une couleur
-en dur dans un composant : c'est ce qui avait laissé des rgba() clairs traîner
-au changement de direction.
-La police reste la pile système : la direction prévoyait Space Grotesk, mais une
-police Google est une dépendance réseau, et le fichier doit fonctionner hors
-ligne.
+Direction « Magnésie » : fond clair, un seul vert (`--signal`) pour ce qui se
+touche ou se lit en premier, l'ambre (`--ambre`) réservé à « c'est à toi », le
+rouge (`--hot`) aux mises en garde. Titre d'écran 30 px (40 sur l'accueil et la fin
+de séance), groupe 20, texte 17, secondaire 16, jamais moins de 14 hors des
+graphiques : le téléphone se lit posé par terre. Tout passe par les variables de
+`:root`, jamais une couleur en dur dans un composant.
+Phrases simples, tutoiement, pas de tiret long ni de flèche dans les textes
+affichés.
 
 ## Contraintes à respecter
 - Aucun exercice à l'élastique ne doit supposer un point d'ancrage fixe dans la
@@ -219,12 +232,14 @@ ligne.
   rowing unilatéral et au pullover.
 - Le minuteur doit rester exact si l'écran s'éteint ou si l'app passe en arrière-plan.
 - Pas de dépendance externe : le fichier doit fonctionner hors ligne. Le
-  chiffrement passe par `crypto.subtle`, natif au navigateur — rien à charger,
-  et les illustrations sont du SVG écrit dans la page, pas des images à aller
-  chercher. Le lien vidéo est le seul élément qui demande le réseau : il pointe
-  sur une recherche, jamais sur une vidéo précise, qui finirait par disparaître.
-- Tout exercice ajouté à `PROGRAM` doit recevoir sa figure dans `FIG`, sous le
-  même nom : c'est la clé qui les relie.
+  chiffrement passe par `crypto.subtle`, natif au navigateur. Les images et la
+  police sont dans le dépôt et gardées par le service worker. Le lien vidéo est le
+  seul élément qui demande le réseau : il pointe sur une recherche, jamais sur une
+  vidéo précise, qui finirait par disparaître.
+- Tout exercice ajouté à `PROGRAM` doit recevoir ses images dans `gestes/`, son nom
+  dans la liste de `sw.js`, ses étapes et ses points d'attention.
+- Aucune partie du corps n'est mise de côté : on ajoute du dos sans retirer les
+  mollets, c'est une demande explicite de l'utilisateur.
 - `estimate()` doit rester sous 45 minutes à tous les niveaux de difficulté :
   c'est `raiseLevel()` qui en répond, et c'est ce qui justifie les plafonds
   `MAX_REPS`, `MAX_DUR` et le plancher de récupération.

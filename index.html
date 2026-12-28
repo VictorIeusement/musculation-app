@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Salle à la maison</title>
-<meta name="theme-color" content="#0E1013">
+<meta name="theme-color" content="#EFF2F1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -12,311 +12,268 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-180.png">
-<style>html,body{margin:0;padding:0;background:#0E1013;min-height:100%}</style>
+<link rel="preload" href="polices/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<style>html,body{margin:0;padding:0;background:#EFF2F1;min-height:100%}</style>
 </head>
 <body>
-<div id="app">
-  <div id="view"></div>
-  <div id="timer-sheet" class="sheet hidden">
-    <div class="sheet-inner">
-      <button class="t-head" id="t-reduce" aria-expanded="true" aria-label="Réduire le minuteur">
-        <span class="t-grab" aria-hidden="true"></span>
-        <span class="t-rang">
-          <span class="t-texte">
-            <span class="t-label" id="t-label">Récupération</span>
-            <span class="t-count" id="t-count">01:30</span>
-          </span>
-          <span class="t-chev" aria-hidden="true"></span>
-        </span>
-      </button>
-      <div class="t-bar"><span id="t-fill"></span></div>
-      <div class="ensuite" id="t-next"></div>
-      <div class="t-actions">
-        <button class="ghost" id="t-minus">−15 s</button>
-        <button class="ghost" id="t-toggle">Pause</button>
-        <button class="ghost" id="t-plus">+15 s</button>
-      </div>
-      <button class="solid wide" id="t-skip">Passer la récup</button>
+<div id="app"><div id="view"></div></div>
+<div id="timer-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="t-label">
+  <div class="sheet-inner">
+    <div class="haut"><span id="t-label">Récupération</span><button class="lien" id="t-opt">Options</button></div>
+    <div class="t-count" id="t-count" role="timer">1:30</div>
+    <div class="t-bar"><span id="t-fill"></span></div>
+    <div class="t-actions">
+      <button id="t-minus">Moins 15 s</button>
+      <button id="t-toggle">Pause</button>
+      <button id="t-plus">Plus 15 s</button>
+    </div>
+    <div id="t-next"></div>
+    <div class="t-bas">
+      <p class="taire">Touche l'écran pour couper le son.</p>
+      <button class="solid" id="t-skip">Reprendre maintenant</button>
     </div>
   </div>
-  <div id="toast"></div>
 </div>
+<div id="options" class="hidden" role="dialog" aria-modal="true" aria-label="Options de la séance"></div>
+<div id="toast" role="status"></div>
 
 <style>
-  /* Direction « cockpit » : fond sombre, chiffres lumineux, un seul accent pour
-     ce qui est actif. Tous les couples texte/fond sont au-dessus de 4,5:1 —
-     l'ancien gris secondaire plafonnait à 3,47:1.
-     --ink 16,5:1 · --steel 7,5:1 · --signal 11,3:1 · --hot 6,8:1 */
+  /* Direction « Magnésie » : fond clair, un seul vert pour ce qui se touche ou
+     se lit en premier, l'ambre réservé à « c'est à toi ». Tous les couples
+     texte/fond sont au-dessus de 4,5:1 : --ink 14,5 · --steel 6,2 ·
+     --signal 7,3 sur le fond · --hot 6,1 · récupération : --r-ink 9,6,
+     --r-steel 6,9 · fin de récupération : --ink sur --ambre 9,1. */
+  @font-face{font-family:Figtree;src:url(polices/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
   :root{
-    --concrete:#0E1013;        /* le fond de la page */
-    --concrete-2:#2A2F36;      /* commandes au repos */
-    --surface:#171A1F;         /* cartes et feuilles posées sur le fond */
-    --ink:#EDEFF2;
-    --ink-soft:#C3C9D2;
-    --steel:#9BA3AE;
-    --signal:#57E08A;
-    --hot:#FF6B4A;
-    --line:rgba(237,239,242,.12);
-    --r:14px;
+    --concrete:#EFF2F1;        /* le fond de la page */
+    --concrete-2:#DCE3E0;      /* repères inactifs */
+    --surface:#FFFFFF;         /* commandes et cartes posées sur le fond */
+    --ink:#14251F;
+    --ink-soft:#33463F;
+    --steel:#50605A;
+    --signal:#0F5A45;
+    --sur-signal:#FFFFFF;
+    --choix:#D9EBE3;           /* fond d'un choix actif ou d'une bonne nouvelle */
+    --sur-choix:#0B4535;
+    --hot:#A9281E;
+    --line:#D3DBD7;
+    --bord:#74847D;            /* contour d'une commande, 3:1 sur le fond */
+    --acier:#9AA7A1;           /* la barre dessinée */
+    --ambre:#F3B34C;
+    --r-fond:#0B4535; --r-ink:#EFF2F1; --r-steel:#BBD6CB; --r-bord:#7FA998; --r-line:#2F6655;
+    --r:16px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  #app{
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    color:var(--ink);
-    background:var(--concrete);
-    min-height:100%;
-    max-width:520px;
-    margin:0 auto;
-    padding:0 0 128px;
-    position:relative;
-    overflow-x:hidden;
-  }
-  button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
-  h1,h2,h3,p,ul{margin:0}
+  body.fige{overflow:hidden}
+  #app,.sheet,#options{font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+  #app{color:var(--ink);background:var(--concrete);min-height:100vh;max-width:520px;margin:0 auto;
+       padding:0 20px calc(100px + env(safe-area-inset-bottom));position:relative;font-size:17px;line-height:1.4}
+  button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0}
+  h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
+  svg.ic{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  svg.ic .f{fill:var(--ic,none)}
 
-  /* ---------- header ---------- */
-  /* Quatre niveaux, nettement séparés : titre d'écran, titre de section, texte,
-     tableau. L'accueil est le seul écran dont le titre est un surtitre — c'est
-     le bloc « Prochaine séance » qui y porte le regard. Partout ailleurs le
-     titre d'écran est le seul repère : à 15 px il passait sous un libellé de
-     formulaire, et on ne savait plus sur quel écran on était. */
-  .top{padding:26px 20px 18px;border-bottom:1px solid var(--line)}
-  .top h1{font-size:15px;font-weight:800;letter-spacing:-.01em}
-  .top.page{padding:26px 20px 20px}
-  .top.page h1{font-size:30px;line-height:1.05;letter-spacing:-.035em}
-  .top .sub{font-size:13px;color:var(--steel);margin-top:3px}
-  .top.page .sub{margin-top:6px;font-size:13.5px;max-width:36ch;line-height:1.45}
-  .top button.sub{min-height:44px;padding:0 10px;border-radius:11px;background:var(--concrete-2);
-                  color:var(--ink);font-weight:600;text-decoration:none}
+  /* ---------- titres ---------- */
+  .date{padding-top:26px;font-size:16px;color:var(--steel)}
+  h1{font-size:30px;font-weight:750;line-height:1.1;letter-spacing:-.015em}
+  h1.grand{font-size:40px;margin-top:4px}
+  .page{padding-top:26px}
+  .sous{font-size:18px;color:var(--steel);margin-top:6px}
+  .group-h{margin-top:30px;padding-bottom:8px;font-size:20px;font-weight:650;color:var(--ink)}
+  .section-h{margin-top:18px;padding-bottom:6px;font-size:17px;font-weight:650;color:var(--ink)}
+  .texte{font-size:17px;margin-top:12px}
+  .empty{padding:8px 0;color:var(--steel);font-size:16px;line-height:1.45}
+  .haut{display:flex;justify-content:space-between;align-items:center;min-height:56px;font-size:16px;color:var(--steel)}
 
-  /* ---------- home ---------- */
-  .hero{padding:24px 20px 28px;border-bottom:1px solid var(--line)}
-  .hero .kicker{font-size:13px;color:var(--steel)}
-  .hero h2{font-size:40px;line-height:1.02;font-weight:800;letter-spacing:-.035em;margin-top:6px}
-  .hero .focus{font-size:15px;color:var(--ink-soft);margin-top:10px;max-width:34ch;line-height:1.45}
-  .meta{display:flex;flex-wrap:wrap;gap:18px;margin-top:18px;font-size:13px;color:var(--steel)}
-  .meta b{display:block;font-size:22px;color:var(--ink);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  /* ---------- commandes ---------- */
+  .solid{display:block;width:100%;min-height:64px;padding:10px 16px;border-radius:var(--r);background:var(--signal);
+         color:var(--sur-signal);font-size:21px;font-weight:700;text-align:center}
+  .solid:active{transform:translateY(1px)}
+  .solid:disabled{background:var(--concrete-2);color:var(--steel);transform:none}
+  .second{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;padding:6px 14px;
+          border-radius:12px;background:var(--surface);border:1.5px solid var(--bord);color:var(--ink);font-size:18px;font-weight:600}
+  .lien,.video{display:inline-flex;align-items:center;gap:8px;min-height:48px;color:var(--signal);font-size:16px;font-weight:600;
+        text-align:left;text-decoration:none;--ic:var(--choix)}
+  .lien.hot{color:var(--hot)}
+  .deux{display:flex;justify-content:space-between;gap:12px}
+  .foot{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;z-index:10;
+        padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:var(--concrete);border-top:1px solid var(--line)}
+  .foot .deux{margin-top:4px}
+  .nav{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;z-index:10;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+       background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .nav button{height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+              font-size:14px;font-weight:600;color:var(--steel)}
+  .nav button[aria-current]{color:var(--signal);--ic:var(--choix)}
 
-  .cta{
-    display:block;width:calc(100% - 40px);margin:20px;padding:19px;
-    background:var(--signal);color:var(--concrete);border-radius:var(--r);
-    font-size:17px;font-weight:700;letter-spacing:-.01em;text-align:center;
-  }
-  .cta:active{transform:translateY(1px)}
-
-  .section{padding:6px 20px 0}
-  /* Deux niveaux, et c'est le second qui manquait : « Disques de barre » se
-     lisait au même rang que « Barre olympique », alors qu'il en dépend. Le
-     groupe porte le filet et la taille ; la sous-section n'a que les capitales
-     espacées. La respiration va avant le titre, à la section qui s'ouvre, pas
-     à celle qui se termine. */
-  .group-h{margin-top:30px;padding:19px 0 7px;border-top:1px solid var(--line);
-           font-size:18px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
-  .group-h:first-child{margin-top:2px;padding-top:14px;border-top:0}
-  .section-h{margin-top:20px;padding:0 0 8px;
-             font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
-             color:var(--steel)}
-
-  .row{
-    display:flex;align-items:center;gap:14px;padding:15px 0;border-top:1px solid var(--line);
-    width:100%;text-align:left;
-  }
-  .row .tag{
-    width:34px;height:34px;flex:none;border-radius:9px;background:var(--concrete-2);color:var(--ink);
-    display:grid;place-items:center;font-weight:800;font-size:15px;
-  }
-  .row.next .tag{background:var(--signal);color:var(--concrete)}
-  .row .rt{flex:1;min-width:0}
-  .row .rt strong{display:block;font-size:15px;font-weight:700;letter-spacing:-.01em}
-  .row .rt span{display:block;font-size:13px;color:var(--steel);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .row .go{font-size:13px;color:var(--steel)}
-
-  .hist{border-top:1px solid var(--line);padding:14px 0;display:flex;gap:10px;align-items:baseline;
-        width:100%;text-align:left;min-height:44px}
-  .hist .d{font-size:13px;color:var(--steel);width:68px;flex:none;font-variant-numeric:tabular-nums}
-  .hist .n{font-size:15px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hist .v{font-size:13px;color:var(--steel);font-variant-numeric:tabular-nums;flex:none}
-  /* Texte d'explication. Il portait un filet, qui entrait en concurrence avec
-     celui des titres de section : deux traits pour deux rôles différents, on ne
-     savait plus lequel séparait quoi. Le filet est maintenant au titre seul. */
-  .empty{padding:11px 0 4px;color:var(--steel);font-size:13.5px;line-height:1.55}
-
-  .pl{padding:11px 0;border-top:1px solid var(--line)}
-  .pl .pn{display:block;font-size:15px;font-weight:700;letter-spacing:-.01em}
-  .pl .pp{display:block;font-size:13px;color:var(--steel);margin-top:3px;font-variant-numeric:tabular-nums}
-  .pl.soft .pn{font-weight:600;color:var(--steel)}
+  /* ---------- lignes ---------- */
+  .ligne{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;min-height:48px;
+         padding:12px 0;border-top:1px solid var(--line);text-align:left;color:var(--ink)}
+  .ligne b{font-weight:650}
+  .ligne .dr{font-size:16px;color:var(--steel);text-align:right}
+  .ligne .so{grid-column:1/-1;font-size:16px;line-height:1.35;color:var(--steel)}
+  .ligne .ch{color:var(--signal);font-weight:600;min-height:44px;padding:0 0 0 12px}
+  .ligne.gr b{font-size:20px}
+  .ligne .dr strong{color:var(--ink);font-weight:700}
+  .fin-liste{border-top:1px solid var(--line)}
 
   /* balayage vers la gauche sur une ligne d'historique */
-  .swipe{position:relative;overflow:hidden}
-  .swipe .hist{position:relative;z-index:1;background:var(--concrete);transition:transform .18s ease;touch-action:pan-y}
+  .swipe{position:relative;overflow:hidden;border-top:1px solid var(--line)}
+  .swipe .hist{position:relative;z-index:1;background:var(--concrete);transition:transform .18s ease;touch-action:pan-y;border-top:0}
   .swipe.open .hist{transform:translateX(-108px)}
-  .swipe-del{position:absolute;top:1px;right:0;bottom:0;width:108px;background:var(--hot);color:var(--concrete);
-             font-size:14px;font-weight:700;letter-spacing:-.01em}
-  .hist .lvl{font-style:normal;font-size:12px;font-weight:600;color:var(--steel);flex:none}
+  .swipe-del{position:absolute;top:0;right:0;bottom:0;width:108px;background:var(--hot);color:var(--surface);font-size:16px;font-weight:650;visibility:hidden}
+  .swipe.open .swipe-del,.swipe.tire .swipe-del{visibility:visible}
 
-  /* ---------- session ---------- */
-  .prog{display:flex;gap:3px;padding:16px 20px 0}
-  .prog i{height:3px;flex:1;background:var(--concrete-2);border-radius:2px}
-  .prog i.done{background:var(--ink)}
-  .prog i.now{background:var(--signal)}
+  /* ---------- dessins ---------- */
+  .fig{display:block;position:relative;width:100%;border-radius:var(--r);overflow:hidden}
+  .fig img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain}
+  .fig.serie img{height:clamp(130px,21vh,220px);aspect-ratio:auto}
+  .fig.accueil{margin:0 -20px;width:calc(100% + 40px);border-radius:0}
+  .fig.accueil img{height:clamp(190px,30vh,280px);aspect-ratio:auto;object-fit:contain}
+  .legende{font-size:16px;color:var(--steel);margin-top:4px}
+  .legende i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;background:#D2352B}
+  .charge{display:block;width:100%;height:auto;max-height:88px}
+  .charge .barre{fill:var(--acier)} .charge .bague{fill:var(--ink)} .charge .dq{fill:var(--signal)}
+  .charge text{fill:var(--sur-signal);font-size:16px;font-weight:700;text-anchor:middle}
+  .sheet .charge .barre{fill:var(--r-bord)} .sheet .charge .bague{fill:var(--r-ink)}
+  .sheet .charge .dq{fill:var(--ambre)} .sheet .charge text{fill:var(--ink)}
+  .compo{font-size:18px;font-weight:650}
 
-  .exhead{padding:8px 20px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
-  /* 44 px de haut par du remplissage, pas en grossissant la typographie : le
-     libellé reste discret, la cible reste atteignable au pouce. */
-  .exhead .idx{font-size:13px;color:var(--steel);font-variant-numeric:tabular-nums;
-               display:flex;align-items:center;min-height:44px;padding:0}
-  .ex h2{padding:8px 20px 0;font-size:30px;line-height:1.05;font-weight:800;letter-spacing:-.03em}
-  .ex .gear{padding:10px 20px 0;font-size:13px;color:var(--steel)}
+  /* ---------- série ---------- */
+  .sets{display:flex;align-items:center;gap:12px;margin:8px 0;font-size:20px;font-weight:650}
+  .sets span{display:flex;gap:6px}
+  .sets i{width:22px;height:8px;border-radius:4px;background:var(--concrete-2)}
+  .sets i.done{background:var(--signal)} .sets i.now{background:var(--ink)}
+  .pas{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;align-items:center;padding:11px 0;border-top:1px solid var(--line);margin-top:10px;text-align:center}
+  .pas+.pas{margin-top:0}
+  .pas button{height:60px;border-radius:14px;background:var(--surface);border:1.5px solid var(--bord);font-size:32px;font-weight:600;line-height:1}
+  .pas button:active{background:var(--choix)}
+  .pas .v{font-size:64px;font-weight:760;line-height:.95;letter-spacing:-.03em}
+  .pas .v small{font-size:30px;font-weight:650;letter-spacing:0}
+  .pas .q{font-size:17px;color:var(--steel);margin-top:4px}
+  .etapes{list-style:none;counter-reset:e}
+  .etapes li{counter-increment:e;position:relative;padding:0 0 12px 40px;font-size:17px;line-height:1.4}
+  .etapes li::before{content:counter(e);position:absolute;left:0;top:-1px;width:27px;height:27px;border-radius:50%;
+     background:var(--choix);color:var(--sur-choix);font-size:15px;font-weight:700;display:grid;place-items:center}
+  .cues{list-style:none}
+  .cues li{position:relative;padding:0 0 10px 40px;font-size:17px;line-height:1.4}
+  .cues li::before{content:"";position:absolute;left:10px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--ink)}
+  .stop{margin-top:6px;font-size:17px;font-weight:650;color:var(--hot)}
 
-  .sets{display:flex;gap:6px;padding:18px 20px 0;align-items:center}
-  .sets i{width:26px;height:6px;border-radius:3px;background:var(--concrete-2)}
-  .sets i.done{background:var(--ink)}
-  .sets i.now{background:var(--signal)}
-  .sets em{font-style:normal;font-size:13px;color:var(--steel);margin-left:6px}
+  /* ---------- récupération, plein écran ----------
+     La récupération prend tout l'écran : elle se lit à deux mètres, posée par
+     terre. Vert pendant qu'on souffle, ambre quand c'est reparti. */
+  .sheet{position:fixed;inset:0;z-index:40;background:var(--r-fond);color:var(--r-ink);overflow-y:auto;font-size:17px;line-height:1.4}
+  .sheet.hidden{display:none}
+  .sheet-inner{max-width:520px;min-height:100%;margin:0 auto;padding:0 20px;display:flex;flex-direction:column}
+  .sheet .haut{color:inherit}
+  .sheet .haut span{font-size:20px;font-weight:650}
+  .sheet .lien{color:inherit}
+  .t-count{font-size:min(30vw,120px);font-weight:760;line-height:.9;letter-spacing:-.045em;margin-top:8px}
+  .t-bar{height:8px;flex:none;border-radius:4px;background:var(--r-line);margin:18px 0 12px;overflow:hidden}
+  .t-bar span{display:block;height:100%;width:100%;background:var(--r-ink);border-radius:4px}
+  .t-actions,.trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .t-actions button{min-height:48px;border-radius:12px;border:1.5px solid var(--r-bord);font-size:16px;font-weight:600}
+  .sheet h2{font-size:27px;font-weight:700;line-height:1.15;margin:2px 0 6px}
+  .sheet .fait{font-size:20px;font-weight:650;margin:22px 0 10px}
+  .sheet .gris{color:var(--r-steel);font-size:16px}
+  .cinq{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px}
+  .cinq button{min-height:56px;border-radius:12px;border:1.5px solid var(--r-bord);font-size:24px;font-weight:700}
+  .cinq button[aria-pressed=true]{background:var(--r-ink);border-color:var(--r-ink);color:var(--r-fond)}
+  .suite{margin-top:18px;border-top:1px solid var(--r-line);padding-top:14px}
+  .suite .charge{max-height:104px;margin:8px 0}
+  .t-bas{margin-top:auto;position:sticky;bottom:0;padding:14px 0 calc(20px + env(safe-area-inset-bottom));background:var(--r-fond)}
+  .sheet.alarm .t-bas{background:var(--ambre)}
+  .sheet .solid{background:var(--r-ink);color:var(--r-fond)}
+  .sheet .cues li::before{background:var(--r-steel)}
+  .sheet .fig{background:var(--concrete);margin:18px 0 4px}
+  .sheet .fig img{height:min(27vh,220px);aspect-ratio:auto}
+  .taire{display:none;margin-bottom:12px}
+  .sheet.alarm{background:var(--ambre);color:var(--ink)}
+  .sheet.alarm .t-bar,.sheet.alarm .t-actions,.sheet.alarm .fig,.sheet.alarm .etapes{display:none}
+  .sheet.alarm .taire{display:block}
+  .sheet.alarm .solid{background:var(--ink);color:var(--surface)}
+  .sheet .enorme{font-size:min(17vw,72px);font-weight:760;letter-spacing:-.03em;line-height:1.05;margin-top:24px}
+  .sheet .ex-suite{font-size:30px;font-weight:750;line-height:1.1;margin-top:44px}
 
-  .fig{display:block;width:calc(100% - 32px);height:150px;margin:16px;
-       background:var(--surface);border-radius:var(--r)}
-  .fig .m{stroke:var(--ink);fill:none;stroke-linecap:round;stroke-linejoin:round}
-  .fig .t{fill:var(--ink)}
-  .fig .loin{opacity:.28}
-  .fig .sol{stroke:rgba(237,239,242,.18);stroke-width:1.6}
-  .fig .mat{stroke:var(--signal);stroke-linecap:round}
-  .fig .matf{fill:var(--signal)}
-  .fig .banc{fill:var(--steel)}
-  .fig .band{stroke:var(--signal);fill:none;stroke-width:1.8;stroke-dasharray:3.5 2.5}
-  .fig .axe{stroke:var(--signal);fill:none;stroke-width:.9;stroke-dasharray:2.5 2}
-  .fig .axeT{fill:var(--signal);font:600 5.5px system-ui}
-  /* ---------- suivi corporel ---------- */
-  .plages{display:flex;gap:8px;padding:14px 0 2px}
-  .plages button{min-height:44px;padding:0 16px;border-radius:11px;background:var(--concrete-2);
-                 font-size:13px;font-weight:600;color:var(--ink)}
-  .plages button.actif{background:var(--signal);color:var(--concrete)}
-  .courbes{display:block;width:100%;margin-top:6px;overflow:visible;
-           touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  /* ---------- options de séance ---------- */
+  #options{position:fixed;inset:0;z-index:50;background:rgba(20,37,31,.55);display:flex;align-items:flex-end;color:var(--ink)}
+  #options.hidden{display:none}
+  #options>div{width:100%;max-width:520px;margin:0 auto;background:var(--concrete);border-radius:20px 20px 0 0;max-height:92vh;overflow:auto;
+     padding:8px 20px calc(20px + env(safe-area-inset-bottom))}
+  #options .ligne:first-of-type{border-top:0}
+  #options .ligne.hot b{color:var(--hot)}
+
+  /* ---------- fin de séance, suivi ---------- */
+  .bravo{background:var(--choix);color:var(--sur-choix);border-radius:var(--r);padding:18px;font-size:23px;font-weight:700;line-height:1.25;margin-top:20px}
+  .mois{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .mois span{height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--steel)}
+  .mois .on{background:var(--signal);color:var(--sur-signal);font-weight:700}
+  .mois .auj{box-shadow:inset 0 0 0 1.5px var(--bord)}
+  .trois button,.plages button{min-height:56px;border-radius:12px;background:var(--surface);border:1.5px solid var(--bord);font-size:16px;font-weight:600;padding:0 4px}
+  .trois button[aria-pressed=true],.plages button.actif{background:var(--choix);border-color:var(--signal);color:var(--sur-choix)}
+  .grid{display:flex;gap:12px 24px;margin:12px 0 4px;flex-wrap:wrap}
+  .grid div{font-size:16px;color:var(--steel)}
+  .grid b{display:block;font-size:26px;color:var(--ink);font-weight:750;letter-spacing:-.02em}
+  .score{margin:16px 0 2px;font-size:16px;color:var(--steel)}
+  .score b{display:block;font-size:30px;font-weight:750;color:var(--ink)}
+  .bil{margin-top:14px}
+  .bil .bl{padding:12px 0;border-top:1px solid var(--line)}
+  .bil .bh{display:flex;align-items:baseline;gap:12px;font-size:17px}
+  .bil .bn{flex:1;min-width:0;font-weight:650}
+  .bil .bn em{font-style:normal;font-weight:400;color:var(--steel)}
+  .bil .bt{flex:none;font-weight:700}
+  .bil .bt.ok{color:var(--signal)}
+  .bil .bc{font-size:16px;color:var(--steel);margin-top:2px}
+  .bil .bd{font-size:16px;margin-top:2px}
+  details{border-top:1px solid var(--line);margin-top:18px}
+  details+details{margin-top:0}
+  summary{min-height:52px;display:flex;align-items:center;font-size:17px;font-weight:650;color:var(--signal);cursor:pointer}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"";margin-left:auto;margin-right:5px;width:10px;height:10px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg)}
+  details[open]>summary::after{transform:rotate(225deg)}
+  .poids{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .poids b{font-size:40px;font-weight:750;letter-spacing:-.02em}
+  .poids span{font-size:16px;color:var(--steel)}
+  .plages{display:flex;gap:8px;padding:10px 0 2px}
+  .plages button{min-height:48px;padding:0 16px}
+  .courbes{display:block;width:100%;margin-top:10px;overflow:visible;touch-action:pan-y;user-select:none;-webkit-user-select:none;font-family:inherit}
   .courbes .trace{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .courbes .bout{stroke:var(--concrete);stroke-width:2}
   .courbes .regle{stroke:var(--line);stroke-width:1}
-  .courbes .titre{font:700 11px system-ui;fill:var(--ink)}
-  .courbes .val{font:700 13px system-ui;fill:var(--ink);text-anchor:end}
-  .courbes .ech{font:500 9px system-ui;fill:var(--steel)}
+  .courbes .titre{font-weight:650;font-size:13px;fill:var(--ink)}
+  .courbes .val{font-weight:700;font-size:14px;fill:var(--ink);text-anchor:end}
+  .courbes .ech{font-size:11px;fill:var(--steel)}
   .courbes .viseur{stroke:var(--ink);stroke-width:1;opacity:.45}
-  .tab{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px;font-variant-numeric:tabular-nums}
-  .tab th{font-size:12px;color:var(--steel);font-weight:600;text-align:right;padding:8px 0;border-bottom:1px solid var(--line)}
-  .tab th:first-child{text-align:left}
-  .tab td{text-align:right;padding:9px 0;border-top:1px solid var(--line);color:var(--ink-soft)}
+  .tab{width:100%;border-collapse:collapse;margin-top:6px;font-size:15px}
+  .tab th{font-size:14px;color:var(--steel);font-weight:600;text-align:right;padding:8px 0;border-bottom:1px solid var(--line)}
+  .tab td{text-align:right;padding:9px 0;border-top:1px solid var(--line)}
   .tab th+th,.tab td+td{padding-left:12px}
-  .tab td:first-child{text-align:left;color:var(--steel)}
+  .tab th:first-child,.tab td:first-child{text-align:left}
+  .tab td:first-child{color:var(--steel)}
   /* Une table peut dépasser la largeur du téléphone : elle défile dans son
      propre cadre, la page ne part jamais de travers. */
   .tab-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .tab-wrap .tab{min-width:340px}
-  .pastille{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;vertical-align:1px}
+  .tab-wrap .tab{min-width:350px}
+  .pastille{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 
-  .video{display:flex;align-items:center;min-height:44px;margin:6px 20px 0;padding:14px 0;
-         font-size:13px;color:var(--steel);text-decoration:underline;text-underline-offset:3px}
-
-  .cues{margin:20px 20px 0;padding:16px 16px 16px 18px;background:var(--surface);border-radius:var(--r)}
-  .cues li{font-size:14px;line-height:1.5;color:var(--ink-soft);margin-bottom:7px;list-style:none;position:relative;padding-left:14px}
-  .cues li:last-child{margin-bottom:0}
-  .cues li:before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:50%;background:var(--steel)}
-
-  .dials{display:flex;gap:12px;padding:20px 20px 0}
-  .dial{flex:1;border:0;border-radius:var(--r);padding:12px 10px;text-align:center;background:var(--surface)}
-  .dial .dl{font-size:12px;color:var(--steel)}
-  .dial .dv{font-size:27px;font-weight:800;letter-spacing:-.03em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
-  .dial .dh{font-size:11px;color:var(--steel);min-height:14px;line-height:1.2}
-  .dial .pm{display:flex;gap:8px;margin-top:10px}
-  .dial .pm button{flex:1;height:38px;border-radius:9px;background:var(--concrete-2);font-size:19px;font-weight:700;line-height:1}
-  .dial .pm button:active{background:var(--signal);color:var(--concrete)}
-
-  .foot{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;padding:12px 20px 16px;
-        background:linear-gradient(to top,var(--concrete) 72%,rgba(14,16,19,0));}
-  .solid{display:block;width:100%;padding:18px;border-radius:var(--r);background:var(--signal);color:var(--concrete);font-size:17px;font-weight:700;text-align:center}
-  .solid.blue{background:var(--signal)}
-  .solid:active{transform:translateY(1px)}
-  .solid:disabled{background:var(--concrete-2);color:var(--steel);transform:none}
-  .under{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
-  .under button{flex:1;min-height:44px;font-size:13px;font-weight:600;color:var(--steel);padding:6px 2px}
-
-  /* ---------- timer sheet ---------- */
-  .sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--surface);color:var(--ink);
-         border-radius:20px 20px 0 0;padding:22px 20px 24px;z-index:40;overflow:hidden;transition:transform .22s ease}
-  .sheet.hidden{transform:translateY(105%)}
-  .sheet.alarm{background:var(--hot)}
-  /* Le bandeau est un bouton : il replie la feuille pour rendre les consignes de
-     l'exercice au regard, sans interrompre le décompte. */
-  .t-head{display:block;width:100%;min-height:44px;padding:0;text-align:left}
-  .t-grab{display:block;width:38px;height:4px;margin:0 auto 12px;border-radius:2px;background:var(--line)}
-  .t-rang{display:flex;align-items:center;gap:12px}
-  .t-texte{flex:1;min-width:0}
-  .t-chev{flex:none;position:relative;width:30px;height:30px;color:var(--ink-soft)}
-  .t-chev::before{content:"";position:absolute;left:8px;top:9px;width:12px;height:12px;
-    border-left:2.2px solid currentColor;border-bottom:2.2px solid currentColor;transform:rotate(-45deg)}
-  .sheet.mini .t-chev::before{top:13px;transform:rotate(135deg)}
-  .t-label{display:block;font-size:13px;color:var(--ink-soft)}
-  .t-count{display:block;font-size:68px;font-weight:800;letter-spacing:-.045em;line-height:1;margin:4px 0 14px;font-variant-numeric:tabular-nums}
-  /* Repliée : une barre basse. Le décompte reste lisible, la progression passe
-     sur l'arête haute, et « Passer » reste à portée de pouce. */
-  .sheet.mini{padding:8px 16px 10px}
-  .sheet.mini .sheet-inner{display:flex;align-items:center;gap:12px}
-  .sheet.mini .t-head{flex:1;min-width:0}
-  .sheet.mini .t-grab,.sheet.mini .ensuite,.sheet.mini .t-actions{display:none}
-  .sheet.mini .t-texte{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-  .sheet.mini .t-count{font-size:27px;margin:0;letter-spacing:-.02em}
-  .sheet.mini .t-bar{position:absolute;left:0;right:0;top:0;height:3px;border-radius:0}
-  .sheet.mini .solid.wide{flex:0 0 auto;width:auto;min-height:44px;padding:11px 15px;font-size:14px}
-  .t-bar{height:4px;background:rgba(237,239,242,.18);border-radius:2px;overflow:hidden}
-  .t-bar span{display:block;height:100%;width:100%;background:var(--ink);border-radius:2px}
-  .ensuite{margin:16px 0 0;padding:13px 15px;border-radius:12px;background:var(--concrete-2)}
-  .ensuite .el{font-size:12px;color:var(--steel)}
-  .ensuite .en{font-size:15px;font-weight:700;letter-spacing:-.01em;margin-top:3px}
-  .ensuite .ep{font-size:13px;color:var(--steel);margin-top:2px;font-variant-numeric:tabular-nums}
-  .ensuite.vide{display:none}
-  .t-actions{display:flex;gap:10px;margin:14px 0 12px}
-  .ghost{flex:1;padding:15px 13px;border-radius:11px;background:var(--concrete-2);color:var(--ink);font-size:14px;font-weight:600}
-  .sheet .solid{background:var(--signal);color:var(--concrete)}
-
-  /* ---------- bilan de fin de séance ---------- */
-  .score{margin:22px 0 2px;font-size:14px;color:var(--steel)}
-  .score b{display:block;font-size:34px;font-weight:800;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}
-  /* En colonnes, quatre séries écrasaient le nom jusqu'à une lettre par ligne.
-     Le détail d'une série est de longueur imprévisible : il lui faut sa propre
-     ligne, sous le nom et l'objectif. */
-  .bil{margin-top:16px}
-  .bil .bl{padding:13px 0;border-top:1px solid var(--line)}
-  .bil .bh{display:flex;align-items:baseline;gap:12px;font-size:14px}
-  .bil .bn{flex:1;min-width:0;font-weight:600}
-  .bil .bn em{font-style:normal;font-weight:400;color:var(--steel)}
-  .bil .bt{flex:none;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink-soft)}
-  .bil .bt.ok{color:var(--signal)}
-  .bil .bc{font-size:12px;color:var(--steel);margin-top:3px;font-variant-numeric:tabular-nums}
-  .bil .bd{font-size:13px;color:var(--ink-soft);margin-top:5px;font-variant-numeric:tabular-nums}
-  .note{font-size:13px;color:var(--steel);padding:12px 0 0;line-height:1.5}
-
-  /* ---------- summary ---------- */
-  .sum{padding:30px 20px 0}
-  .sum h2{font-size:36px;font-weight:800;letter-spacing:-.035em;line-height:1.05}
-  .sum .grid{display:flex;gap:24px;margin:22px 0 4px;flex-wrap:wrap}
-  .sum .grid div{font-size:13px;color:var(--steel)}
-  .sum .grid b{display:block;font-size:28px;color:var(--ink);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-  .lines{margin-top:18px}
-  .lines div{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
-  .lines span{color:var(--steel);font-variant-numeric:tabular-nums;flex:none}
-
-  #toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,14px);background:var(--concrete-2);color:var(--ink);
-         padding:11px 16px;border-radius:11px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:88%}
-  #toast.show{opacity:1;transform:translate(-50%,0)}
-
+  /* ---------- réglages ---------- */
   .gline{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
-  .gline label{flex:1;font-size:15px}
-  .gline input{width:84px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);
-               font:700 17px system-ui;color:var(--ink);text-align:center;font-variant-numeric:tabular-nums}
-  .gline em{font-style:normal;font-size:13px;color:var(--steel);width:52px}
-  .gline .del{min-height:44px;padding:0 8px;font-size:13px;color:var(--steel);text-decoration:underline;text-underline-offset:3px}
-  .gline .add{min-height:44px;padding:13px 14px;border-radius:10px;background:var(--concrete-2);color:var(--ink);font-size:14px;font-weight:600}
-  .back{padding:22px 20px 0;font-size:13px;color:var(--steel)}
+  .gline label{flex:1;font-size:17px}
+  .gline.bloc{display:block} .gline.bloc label{display:block;margin-bottom:8px}
+  .gline.bloc input{width:100%;text-align:left}
+  .gline input{width:88px;min-height:48px;padding:8px 12px;border:1.5px solid var(--bord);border-radius:12px;background:var(--surface);
+               font:inherit;font-weight:650;color:var(--ink);text-align:center}
+  .gline em{font-style:normal;font-size:16px;color:var(--steel);width:52px}
+  .gline .del{min-height:48px;padding:0 4px;font-size:16px;font-weight:600;color:var(--hot)}
+  .gline .add{flex:1;min-height:52px;padding:8px 14px;border-radius:12px;background:var(--surface);border:1.5px solid var(--bord);font-size:17px;font-weight:600}
+  #s-token-out{display:none;margin-top:10px;font:600 15px ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;background:var(--surface);padding:12px;border-radius:12px}
+
+  #toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,14px);background:var(--ink);color:var(--surface);
+         padding:13px 18px;border-radius:12px;font-size:16px;opacity:0;pointer-events:none;transition:.2s;z-index:60;width:max-content;max-width:88%}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-  :focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+  :focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+  .sheet :focus-visible{outline-color:var(--ambre)} .sheet.alarm :focus-visible{outline-color:var(--ink)}
 </style>
 
 <script>
@@ -336,20 +293,19 @@
    selon l'exercice on en charge un seul ou les deux. */
 const DEFAULT_GEAR = {bar:20, plates:[{w:5,n:1},{w:7.5,n:1}],
                       dbBar:2, dbPlates:[{w:2,n:8},{w:1,n:8}]};
-let BAR=[], BAR_HINT={}, DB=[], DB_HINT={}, DB_UNI=[], DB_UNI_HINT={};
+let BAR=[], BAR_HINT={}, DB=[], DB_HINT={}, DB_UNI=[], DB_UNI_HINT={};   // les listes, et les disques à monter de chaque côté
 
 /* Toutes les charges atteignables en chargeant symétriquement. `parCran` est le
    nombre de disques qu'un cran consomme dans l'inventaire : 1 pour une paire de
    disques de barre, 2 pour un haltère chargé seul (un disque de chaque côté),
    4 quand il faut deux haltères identiques. C'est ce qui explique qu'un
    exercice à un seul haltère monte deux fois plus haut avec le même sac. */
-function combos(plates,parCran,base,nom){
+function combos(plates,parCran,base){
   const map={};
   (function rec(i,load,used){
     if(i>=plates.length){
       const k=Math.round(load*10)/10;
-      const d=used.length?used.map(fmt).join(" + ")+" de chaque côté":nom;
-      if(!(k in map)||d.length<map[k].length) map[k]=d;
+      if(!(k in map)||used.length<map[k].length) map[k]=used.slice().sort((a,b)=>b-a);
       return;
     }
     const p=plates[i], max=Math.floor((p.n||0)/parCran);
@@ -362,330 +318,314 @@ function combos(plates,parCran,base,nom){
 }
 function buildLoads(){
   const g=DATA.gear;
-  const b=combos(g.plates||[],1,g.bar,"barre seule");
+  const b=combos(g.plates||[],1,g.bar);
   BAR=b.liste; BAR_HINT=b.hint;
-  const deux=combos(g.dbPlates||[],4,g.dbBar,"haltère seul");
+  const deux=combos(g.dbPlates||[],4,g.dbBar);
   DB=deux.liste; DB_HINT=deux.hint;
-  const un=combos(g.dbPlates||[],2,g.dbBar,"haltère seul");
+  const un=combos(g.dbPlates||[],2,g.dbBar);
   DB_UNI=un.liste; DB_UNI_HINT=un.hint;
 }
 /* Un exercice à un SEUL haltère peut recevoir tout le sac : il a sa propre
    liste de charges, plus haute et plus fine que celle des exercices à deux. */
 const listeDe=e=> e.load==="bar" ? BAR : (e.uni?DB_UNI:DB);
-const hintDe=e=> e.load==="bar" ? BAR_HINT : (e.uni?DB_UNI_HINT:DB_HINT);
+const detDe=e=> e.load==="bar" ? BAR_HINT : (e.uni?DB_UNI_HINT:DB_HINT);
 
+/* Exercices ajoutés le 28/12/2026. Une séance d'avant cette date ne les avait
+   pas : son bilan ne doit pas les compter comme passés. */
+const NOUVEAUX=new Date(2026,11,28).getTime();
 const PROGRAM = [
 {
   id:"A", name:"Poussée",
   focus:"Pectoraux, épaules et triceps. Le développé couché ouvre la séance, tant que tu es frais.",
+  court:["Développé couché","Rowing haltères sur banc incliné","Pompes sur poignées"],
   ex:[
     {n:"Échauffement", type:"time", sets:1, dur:240, rest:0, load:"none",
-     cues:["Cercles de bras, 20 en avant, 20 en arrière.","Élastique : 20 écartés devant la poitrine.","15 pompes lentes sur les genoux pour chauffer l'épaule.","2 séries de 8 au développé, barre à vide."]},
+     geste:"echauffement", mus:"épaules",
+     faire:["Cercles de bras : 20 en avant, puis 20 en arrière.","Élastique tenu devant la poitrine : écarte les bras 20 fois.","15 pompes lentes, genoux au sol.","2 séries de 8 au développé couché, barre à vide."],
+     cues:["Commence petit et agrandis les cercles peu à peu.","Tu dois finir plus chaud, pas fatigué."]},
     {n:"Développé couché", type:"reps", sets:4, reps:8, rest:90, load:"bar", def:30,
-     cues:["Omoplates serrées et bloquées dans le banc tout le long.","Descente en 2 s jusqu'au bas des pecs, remontée franche.","Pieds au sol, fesses en contact : pas de pont.","Sans pareur : garde 2 répétitions en réserve."]},
+     geste:"developpe-couche", mus:"pectoraux", mus2:"triceps, avant des épaules",
+     faire:["Allonge-toi, les yeux sous la barre, les pieds à plat au sol.","Prends la barre un peu plus large que les épaules, pouces autour, poignets droits.","Serre les omoplates, décroche la barre et amène-la au-dessus des épaules.","Descends en 2 secondes jusqu'au bas des pectoraux, puis pousse jusqu'aux bras tendus."],
+     cues:["Les omoplates restent serrées contre le banc toute la série.","Les coudes restent à 45° du buste, pas écartés en croix.","Les fesses ne quittent pas le banc."],
+     stop:"Sans personne pour t'aider, garde toujours 2 répétitions en réserve."},
     {n:"Développé incliné haltères", type:"reps", sets:3, reps:10, rest:75, load:"db", def:8,
-     cues:["Banc à 30–40°, pas plus, sinon ça devient une épaule.","Coudes à 45° du buste, poignets au-dessus des coudes.","Ne cogne pas les haltères en haut : garde la tension."]},
+     geste:"developpe-incline", mus:"haut des pectoraux", mus2:"épaules, triceps",
+     faire:["Règle le dossier entre 30 et 40°.","Assieds-toi, haltères sur les cuisses, puis allonge-toi en les ramenant aux épaules.","Pousse les deux haltères vers le plafond, au-dessus des épaules.","Redescends en 2 secondes, jusqu'à sentir l'étirement des pectoraux."],
+     cues:["Plus de 40°, ce sont les épaules qui font le travail.","Les poignets restent au-dessus des coudes.","Ne cogne pas les haltères en haut : garde la tension."],
+     stop:"Arrête si l'avant de l'épaule pince en bas."},
     {n:"Pompes sur poignées", type:"reps", sets:3, reps:12, rest:60, load:"bw", part:0.66,
-     cues:["Descends plus bas que le sol, c'est tout l'intérêt des poignées.","Corps gainé en planche, bassin ni creusé ni levé.","Vise l'échec technique, pas l'échec total."]},
+     geste:"pompes-poignees", mus:"pectoraux", mus2:"triceps, avant des épaules",
+     faire:["Pose les poignées un peu plus large que les épaules.","Tends les jambes et aligne la tête, le bassin et les talons.","Descends la poitrine entre les poignées, plus bas que tes mains.","Pousse jusqu'aux bras tendus, sans casser l'alignement."],
+     cues:["Serre les fesses et le ventre : le bassin ne creuse pas et ne monte pas.","Les coudes partent en arrière, à 45° du buste.","Arrête la série quand la forme se dégrade. Genoux au sol pour alléger."]},
     {n:"Élévations latérales", type:"reps", sets:3, reps:12, rest:45, load:"db", def:4,
-     cues:["Léger penché avant, coudes très légèrement fléchis.","Monte jusqu'à l'horizontale, pas plus haut.","Descente contrôlée en 2 s : c'est là que ça travaille."]},
-    {n:"Dips sur banc", type:"reps", sets:3, reps:12, rest:45, load:"bw", part:0.4,
-     cues:["Mains au bord du banc, doigts vers l'avant.","Descends jusqu'à 90° au coude, pas en dessous.","Pour durcir : talons posés loin, jambes tendues."]},
+     geste:"elevations-laterales", mus:"côté des épaules", mus2:"trapèzes",
+     faire:["Debout, un haltère dans chaque main, le long des cuisses.","Penche très légèrement le buste et garde les coudes un peu fléchis.","Monte les bras sur les côtés jusqu'à l'horizontale.","Redescends en 2 secondes."],
+     cues:["Ne monte pas plus haut que les épaules.","Les épaules restent basses, loin des oreilles.","Pas d'élan : si le buste balance, prends plus léger."]},
+    {n:"Rowing haltères sur banc incliné", type:"reps", sets:3, reps:10, rest:60, load:"db", def:8, depuis:NOUVEAUX,
+     geste:"rowing-poitrine", mus:"dos, arrière des épaules", mus2:"trapèzes, biceps",
+     faire:["Règle le dossier vers 40° et allonge-toi sur le ventre, la poitrine en appui.","Écarte les pieds au sol, laisse pendre les bras, un haltère dans chaque main.","Tire les coudes vers les hanches en serrant les omoplates.","Bloque 1 seconde, puis redescends jusqu'aux bras tendus."],
+     cues:["La poitrine ne décolle pas du dossier.","Les épaules restent basses, loin des oreilles.","Nuque longue, regard vers le sol."],
+     stop:"Vérifie que le dossier est bien verrouillé avant de t'appuyer."},
     /* L'élastique demandait 1,50 m sous tension entre le pied et la nuque : une
        boucle courte n'y arrive pas. L'haltère fait le même geste, se charge, et
        entre donc dans la progression au lieu d'être un exercice muet. */
     {n:"Extension triceps haltère", type:"reps", sets:2, reps:12, rest:60, load:"db", def:10, uni:true,
-     cues:["Un seul haltère, tenu à deux mains par le disque du haut, bras tendus au-dessus de la tête.","Coudes serrés et pointés vers le plafond : ils ne bougent pas de la série.","Descends l'haltère derrière la nuque jusqu'à l'étirement, remonte sans à-coup.","Debout ou assis, dos droit, côtes basses : ne cambre pas pour aller plus bas."]},
+     geste:"extension-triceps", mus:"triceps",
+     faire:["Tiens un seul haltère à deux mains, les paumes sous le disque du haut.","Monte-le au-dessus de la tête, bras tendus.","Plie les coudes et descends l'haltère derrière la nuque.","Remonte jusqu'aux bras tendus, sans à-coup."],
+     cues:["Les coudes pointent vers le plafond et ne bougent pas.","Serre le ventre : le bas du dos ne se creuse pas.","Assis ou debout, comme tu es le plus stable."],
+     stop:"Vérifie avant chaque série que les disques sont bien serrés."},
     {n:"Roue abdominale", type:"reps", sets:3, reps:8, rest:45, load:"bw",
-     cues:["À genoux sur le tapis, bassin rétroversé.","Va seulement aussi loin que tu peux garder le dos plat.","Si le bas du dos se creuse, tu es allé trop loin."]},
+     geste:"roue-abdominale", mus:"abdominaux", mus2:"dos, obliques",
+     faire:["À genoux sur le tapis, les mains sur la roue, sous les épaules.","Serre les fesses et rentre le bassin.","Fais rouler la roue devant toi, bras tendus.","Reviens en tirant avec le ventre, pas avec les hanches."],
+     cues:["Va seulement aussi loin que ton dos reste plat.","Souffle en revenant."],
+     stop:"Si le bas du dos se creuse, tu es allé trop loin."},
     {n:"Étirements", type:"time", sets:1, dur:120, rest:0, load:"none",
-     cues:["Pecs à l'encadrement de porte, 30 s par côté.","Triceps bras derrière la tête, 30 s par côté."]}
+     geste:"etirement-A", mus:"triceps", mus2:"pectoraux",
+     faire:["Triceps : une main derrière la tête, l'autre pousse doucement le coude, 30 secondes par côté.","Pectoraux : avant-bras contre un encadrement de porte, avance le buste, 30 secondes par côté."],
+     cues:["Étire sans douleur et sans à-coup.","Respire lentement."]}
   ]
 },
 {
   id:"B", name:"Tirage",
-  focus:"Dos, biceps et gainage. Le rowing barre en ouverture, puis du travail unilatéral pour équilibrer.",
+  focus:"Dos, biceps et gainage. Le rowing barre en ouverture, puis du travail d'un bras à la fois pour équilibrer.",
+  court:["Rowing barre buste penché","Tirage visage élastique","Gainage planche"],
   ex:[
     {n:"Échauffement", type:"time", sets:1, dur:240, rest:0, load:"none",
-     cues:["Cercles de bras et rotations du buste.","Élastique : 20 écartés devant la poitrine, bras tendus.","2 séries de 10 au rowing, barre à vide."]},
+     geste:"echauffement", mus:"épaules",
+     faire:["Cercles de bras : 20 en avant, puis 20 en arrière.","Rotations du buste, 10 de chaque côté.","Élastique tenu devant la poitrine, bras tendus : écarte les bras 20 fois.","2 séries de 10 au rowing, barre à vide."],
+     cues:["Commence petit et agrandis les cercles peu à peu.","Tu dois finir plus chaud, pas fatigué."]},
     {n:"Rowing barre buste penché", type:"reps", sets:4, reps:10, rest:90, load:"bar", def:30,
-     cues:["Buste à ~45°, dos plat, genoux légèrement fléchis.","Tire la barre vers le nombril, coudes le long du corps.","Le buste ne se relève pas pendant la série.","Repose la barre au sol entre chaque série si le bas du dos chauffe."]},
+     geste:"rowing-barre", mus:"dos", mus2:"biceps, arrière des épaules",
+     faire:["Debout, les pieds sous la barre, mains un peu plus larges que les épaules.","Recule les fesses et penche le buste à 45°, genoux légèrement fléchis.","Tire la barre vers le nombril en serrant les omoplates.","Redescends en contrôlant, jusqu'aux bras tendus."],
+     cues:["Le dos reste plat, le regard au sol devant toi.","Les coudes passent le long du corps.","Le buste ne se relève pas pendant la série.","Repose la barre entre les séries si le bas du dos chauffe."],
+     stop:"Arrête si ton dos s'arrondit."},
     {n:"Rowing unilatéral haltère", type:"reps", sets:3, reps:12, rest:60, load:"db", def:10, side:true, uni:true,
-     cues:["Main et genou opposés en appui sur le banc.","Tire coude vers la hanche, pas vers l'épaule.","Épaules parallèles au sol : pas de rotation du buste.","12 répétitions d'un bras, puis 12 de l'autre."]},
-    {n:"Pullover haltère", type:"reps", sets:3, reps:12, rest:60, load:"db", def:10, uni:true,
-     cues:["Allongé sur le banc plat, un haltère tenu à deux mains.","Descends derrière la tête bras quasi tendus, jusqu'à l'étirement.","Côtes basses : ne cambre pas pour aller plus loin."]},
+     geste:"rowing-unilateral", mus:"dos", mus2:"biceps, arrière des épaules",
+     faire:["Pose une main et le genou du même côté sur le banc.","Prends l'haltère de l'autre main, bras tendu vers le sol.","Tire le coude vers la hanche.","Redescends jusqu'à l'étirement. Finis un bras, puis passe à l'autre."],
+     cues:["Tire vers la hanche, pas vers l'épaule.","Les épaules restent parallèles au sol : le buste ne tourne pas.","Dos plat, nuque dans l'alignement."]},
+    {n:"Pullover haltère", type:"reps", sets:3, reps:12, rest:60, load:"db", def:10, uni:true, duo:"Squat goblet",
+     geste:"pullover", mus:"grand dorsal", mus2:"pectoraux, triceps",
+     faire:["Allonge-toi sur le banc, un haltère tenu à deux mains sous le disque du haut.","Monte-le au-dessus de la poitrine, bras presque tendus.","Descends-le derrière la tête jusqu'à sentir l'étirement.","Ramène-le au-dessus de la poitrine par le même chemin."],
+     cues:["Les coudes gardent le même angle du début à la fin.","Les côtes restent basses : ne cambre pas pour aller plus loin."],
+     stop:"Vérifie avant chaque série que les disques sont bien serrés."},
+    {n:"Squat goblet", type:"reps", sets:3, reps:10, rest:60, load:"db", def:12, uni:true, depuis:NOUVEAUX,
+     geste:"squat-goblet", mus:"quadriceps, fessiers", mus2:"arrière des cuisses",
+     faire:["Tiens un seul haltère à la verticale contre la poitrine, les paumes sous le disque du haut.","Écarte les pieds un peu plus que les hanches, pointes légèrement ouvertes.","Descends en pliant les genoux et les hanches ensemble, jusqu'aux cuisses à l'horizontale.","Remonte en poussant dans tout le pied."],
+     cues:["Les genoux suivent la direction des pieds.","Les talons restent au sol.","La poitrine reste haute, le dos plat, l'haltère collé à toi."],
+     stop:"Vérifie avant chaque série que les disques sont bien serrés."},
     {n:"Tirage visage élastique", type:"reps", sets:3, reps:15, rest:45, load:"band",
-     cues:["Assis au sol, jambes tendues, la boucle passée autour des deux pieds.","Une portion de boucle dans chaque main, bras tendus devant : buste droit, dos plat.","Tire vers le front, coudes hauts et écartés, pas vers le ventre.","Bloque 1 s omoplates serrées. Raccourcis la prise pour durcir."]},
+     geste:"tirage-visage", mus:"arrière des épaules, trapèzes", mus2:"dos, biceps",
+     faire:["Assieds-toi au sol, jambes tendues, la boucle passée autour des deux pieds.","Prends une portion de boucle dans chaque main, bras tendus devant toi.","Tire vers le front, coudes hauts et écartés.","Bloque 1 seconde, omoplates serrées, puis reviens lentement."],
+     cues:["Buste droit, dos plat : tu ne te penches pas en arrière.","Tire vers le visage, pas vers le ventre.","Raccourcis la prise pour durcir."],
+     stop:"Vérifie que la boucle est bien calée sous les deux pieds, et l'élastique sans fissure."},
     {n:"Curl biceps haltères", type:"reps", sets:3, reps:12, rest:45, load:"db", def:8,
-     cues:["Coudes collés au buste, pas d'élan de hanches.","Descente en 3 s, contrôle total.","Alterne bras par bras si la charge devient limite."]},
+     geste:"curl-biceps", mus:"biceps",
+     faire:["Debout, un haltère dans chaque main, bras tendus.","Colle les coudes au buste.","Monte les haltères vers les épaules, paumes vers le haut.","Redescends en 3 secondes, jusqu'aux bras tendus."],
+     cues:["Pas d'élan avec les hanches ni le dos.","Les coudes ne partent pas vers l'avant.","Un bras après l'autre si la charge devient limite."]},
     {n:"Gainage planche", type:"time", sets:3, dur:40, rest:45, load:"bw",
-     cues:["Appui sur les avant-bras, corps aligné talons-nuque.","Fesses serrées, nombril rentré.","Respire : ne bloque pas ta respiration."]},
+     geste:"planche", mus:"abdominaux", mus2:"obliques, épaules",
+     faire:["Pose les avant-bras au sol, coudes sous les épaules.","Tends les jambes, sur la pointe des pieds.","Serre les fesses et rentre le nombril, puis tiens."],
+     cues:["Une ligne droite de la nuque aux talons.","Continue à respirer.","Genoux au sol pour alléger."],
+     stop:"Arrête quand le bas du dos se creuse."},
     {n:"Étirements", type:"time", sets:1, dur:120, rest:0, load:"none",
-     cues:["Grand dos : bras tendus en appui, fesses en arrière.","Biceps bras tendu contre un mur, 30 s par côté."]}
+     geste:"etirement-B", mus:"dos", mus2:"biceps",
+     faire:["Dos : à genoux, assieds-toi vers les talons, bras loin devant, 1 minute.","Biceps : bras tendu, main contre un mur, tourne le buste, 30 secondes par côté."],
+     cues:["Étire sans douleur et sans à-coup.","Respire lentement."]}
   ]
 },
 {
   id:"C", name:"Jambes",
-  focus:"Chaîne postérieure, quadriceps et épaules. Charges plus lourdes, répétitions plus lentes.",
+  focus:"Arrière des cuisses, fessiers, quadriceps et épaules. Charges plus lourdes, répétitions plus lentes.",
+  court:["Soulevé de terre roumain","Fente bulgare","Développé militaire debout"],
   ex:[
     {n:"Échauffement", type:"time", sets:1, dur:240, rest:0, load:"none",
-     cues:["30 squats au poids du corps, lents.","20 fentes alternées sans charge.","2 séries de 8 au soulevé de terre, barre à vide."]},
+     geste:"echauffement", mus:"épaules",
+     faire:["Cercles de bras : 10 en avant, 10 en arrière.","30 squats lents, sans charge.","20 fentes alternées, sans charge.","2 séries de 8 au soulevé de terre, barre à vide."],
+     cues:["Descends un peu plus bas à chaque squat.","Tu dois finir plus chaud, pas fatigué."]},
     {n:"Soulevé de terre roumain", type:"reps", sets:4, reps:10, rest:90, load:"bar", def:45,
-     cues:["Barre collée aux cuisses pendant toute la descente.","Genoux quasi tendus, bassin qui part en arrière.","Descends jusqu'à l'étirement des ischios, pas jusqu'au sol.","Dos plat : au moindre arrondi, tu remontes."]},
+     geste:"souleve-roumain", mus:"arrière des cuisses, fessiers", mus2:"bas du dos",
+     faire:["Debout, barre contre les cuisses, mains à largeur d'épaules.","Déverrouille les genoux et recule les fesses.","Laisse la barre glisser le long des jambes jusqu'à sentir l'étirement.","Remonte en poussant les hanches vers l'avant."],
+     cues:["La barre reste collée aux jambes.","Les genoux ne plient presque pas.","Ne cherche pas à toucher le sol."],
+     stop:"Dos plat : au moindre arrondi, remonte."},
     {n:"Fente bulgare", type:"reps", sets:3, reps:10, rest:75, load:"db", def:10, side:true,
-     cues:["Pied arrière sur le banc, pied avant à un grand pas.","Descends vertical, genou avant au-dessus du pied.","Un haltère dans chaque main, bras relâchés.","10 répétitions par jambe."]},
+     geste:"fente-bulgare", mus:"quadriceps, fessiers", mus2:"arrière des cuisses",
+     faire:["Dos au banc, pose le dessus du pied arrière dessus.","Avance l'autre pied d'un grand pas, un haltère dans chaque main.","Descends à la verticale jusqu'à ce que la cuisse avant soit presque horizontale.","Remonte en poussant dans le talon avant. Finis une jambe, puis passe à l'autre."],
+     cues:["Le genou avant suit la direction du pied.","Les bras restent relâchés le long du corps.","Sans haltères d'abord, si l'équilibre manque."]},
     {n:"Hip thrust", type:"reps", sets:3, reps:12, rest:75, load:"bar", def:45,
-     cues:["Haut du dos sur le banc, barre sur le pli des hanches.","Pousse dans les talons, bassin jusqu'à l'alignement genoux-épaules.","Bloque 1 s en haut, fesses serrées.","Menton rentré : le regard suit le bassin."]},
+     geste:"hip-thrust", mus:"fessiers", mus2:"arrière des cuisses",
+     faire:["Assis au sol, le haut du dos contre le bord du banc, la barre sur le pli des hanches.","Pose les pieds à plat, à largeur de hanches.","Pousse dans les talons jusqu'à aligner épaules, hanches et genoux.","Bloque 1 seconde, fesses serrées, puis redescends."],
+     cues:["Mets une mousse ou une serviette épaisse sous la barre.","En haut, les tibias sont verticaux.","Menton rentré : monte avec les fesses, pas en cambrant."]},
     {n:"Développé militaire debout", type:"reps", sets:3, reps:8, rest:75, load:"bar", def:20,
-     cues:["Monte les supports à hauteur de clavicules et désarme debout.","Mains un peu plus larges que les épaules, barre posée sur le haut des pecs.","Fesses et abdos serrés : pas de cambrure.","Tête qui recule légèrement au passage de la barre."]},
-    {n:"Mollets debout", type:"reps", sets:3, reps:20, rest:40, load:"db", def:10,
-     cues:["Avant-pieds sur une marche ou le bord du banc.","Amplitude complète : talon très bas, puis très haut.","Pause 1 s en haut de chaque répétition."]},
+     geste:"developpe-militaire", mus:"épaules", mus2:"triceps, trapèzes",
+     faire:["Barre posée sur le haut des pectoraux, mains un peu plus larges que les épaules.","Serre les fesses et le ventre.","Pousse la barre au-dessus de la tête, en reculant légèrement le menton au passage.","Redescends en contrôlant jusqu'aux clavicules."],
+     cues:["Règle les supports à hauteur de clavicules pour décrocher debout.","En haut, la barre est au-dessus de la tête, pas devant.","Les avant-bras restent verticaux."],
+     stop:"Arrête si tu dois cambrer pour finir la répétition."},
+    {n:"Mollets debout", type:"reps", sets:3, reps:20, rest:40, load:"db", def:10, duo:"Oiseau haltères",
+     geste:"mollets-debout", mus:"mollets",
+     faire:["Pose l'avant des pieds sur une marche stable, un haltère dans chaque main.","Laisse descendre les talons plus bas que la marche.","Monte le plus haut possible sur la pointe des pieds.","Bloque 1 seconde en haut, puis redescends lentement."],
+     cues:["Les genoux restent tendus, sans forcer.","Amplitude complète, sans rebondir en bas.","Pour garder les haltères légers prêts pour l'oiseau, tu peux tenir la barre à vide : 20 kg, comme deux haltères de 10."],
+     stop:"Vérifie que la marche ne glisse pas."},
+    {n:"Oiseau haltères", type:"reps", sets:2, reps:15, rest:40, load:"db", def:4, depuis:NOUVEAUX,
+     geste:"oiseau", mus:"arrière des épaules, trapèzes", mus2:"dos",
+     faire:["Debout, un haltère léger dans chaque main, genoux un peu fléchis.","Recule les fesses et penche le buste, dos plat.","Ouvre les bras sur les côtés, coudes à peine fléchis, jusqu'à hauteur des épaules.","Redescends en 2 secondes."],
+     cues:["Pense à écarter les haltères, pas à les monter.","Le buste ne bouge pas : si tu prends de l'élan, allège.","Les épaules restent loin des oreilles."],
+     stop:"Repose-toi si le bas du dos chauffe."},
     {n:"Gainage latéral", type:"time", sets:2, dur:60, rest:40, load:"bw",
-     cues:["30 s par côté, hanche bien haute.","Épaule à l'aplomb du coude.","Corps dans un seul plan, pas de bascule."]},
+     geste:"gainage-lateral", mus:"obliques", mus2:"abdominaux, épaules",
+     faire:["Sur le côté, avant-bras au sol, coude sous l'épaule.","Empile les pieds et monte la hanche.","Tiens la moitié du temps, puis change de côté."],
+     cues:["Le corps reste dans un seul plan, sans basculer.","La hanche ne redescend pas.","Genou du bas au sol pour alléger."]},
     {n:"Étirements", type:"time", sets:1, dur:120, rest:0, load:"none",
-     cues:["Ischios jambe tendue posée sur le banc, 30 s par côté.","Quadriceps talon aux fesses, 30 s par côté."]}
+     geste:"etirement-C", mus:"arrière des cuisses", mus2:"quadriceps",
+     faire:["Arrière des cuisses : une jambe tendue sur le banc, penche le buste, 30 secondes par côté.","Quadriceps : debout, talon vers la fesse, 30 secondes par côté."],
+     cues:["Garde le dos long, ne cherche pas à toucher tes pieds.","Étire sans douleur et sans à-coup."]}
   ]
 }];
+
+/* Exercices sortis du programme. Ils gardent leur fiche : l'historique qui les
+   nomme reste lisible, geste et charge compris. */
+const ANCIENS=[
+    {pid:"A", n:"Dips sur banc", type:"reps", sets:3, reps:12, rest:45, load:"bw", part:0.4,
+     geste:"dips-banc", mus:"triceps", mus2:"pectoraux, avant des épaules",
+     faire:["Assieds-toi au bord du banc, mains de chaque côté des hanches, doigts vers l'avant.","Avance les pieds et décolle les fesses, juste devant le banc.","Plie les coudes jusqu'à 90°, le dos au ras du banc.","Pousse dans les mains jusqu'aux bras tendus."],
+     cues:["Les coudes pointent vers l'arrière, pas sur les côtés.","Ne descends pas sous 90° : l'épaule prendrait tout.","Genoux pliés pour alléger, jambes tendues pour durcir."],
+     stop:"Arrête si l'avant de l'épaule tire ou pince."}
+];
+
+/* Séance de reprise : tout le corps, léger, pour les premières fois après un long
+   arrêt. Elle est hors du cycle A, B, C et ne touche pas à ses réglages. `s2` donne
+   les objectifs une fois les deux premières séances passées. */
+const CORPS={
+  id:"R", name:"Tout le corps", corps:true,
+  focus:"Tout le corps, sans forcer. Arrête chaque série quand tu pourrais encore faire 3 ou 4 répétitions.",
+  court:["Rowing haltères sur banc incliné","Squat goblet","Pompes mains sur le banc"],
+  ex:[
+    {n:"Échauffement", type:"time", sets:1, dur:180, rest:0, load:"none",
+     geste:"echauffement", mus:"épaules",
+     faire:["Cercles de bras : 10 en avant, 10 en arrière.","À quatre pattes, une main derrière la tête : ouvre le coude vers le plafond, 8 fois par côté.","Élastique tenu devant la poitrine : écarte les bras 15 fois.","8 squats lents, sans charge."],
+     cues:["Commence petit, agrandis peu à peu.","Tu dois finir plus chaud, pas fatigué."]},
+    {reprend:"Rowing haltères sur banc incliné", sets:2, reps:10, rest:75, def:6, s2:{def:8,reps:10}},
+    {reprend:"Squat goblet", sets:2, reps:8, rest:75, def:10, s2:{def:12,reps:8}},
+    {n:"Pompes mains sur le banc", type:"reps", sets:2, reps:6, rest:60, load:"bw", part:0.5, s2:{reps:8},
+     geste:"pompes-banc", mus:"pectoraux", mus2:"triceps, avant des épaules",
+     faire:["Cale le banc contre un mur et pose les mains sur le bord, un peu plus larges que les épaules.","Recule les pieds et aligne la tête, le bassin et les talons.","Descends la poitrine vers le bord du banc.","Pousse jusqu'aux bras tendus."],
+     cues:["Serre les fesses et le ventre : le bassin ne creuse pas.","Les coudes restent à 45° du buste.","Garde 3 répétitions en réserve."],
+     stop:"Vérifie que le banc ne peut pas glisser."},
+    {reprend:"Tirage visage élastique", sets:2, reps:12, rest:60, s2:{reps:15}},
+    {reprend:"Soulevé de terre roumain", sets:2, reps:8, rest:90, def:30, s2:{def:30,reps:10}},
+    {reprend:"Mollets debout", sets:2, reps:15, rest:45, load:"bw", duo:"Gainage planche",
+     faire:["Pose l'avant des pieds sur une marche stable, sans charge, une main au mur.","Laisse descendre les talons plus bas que la marche.","Monte le plus haut possible sur la pointe des pieds.","Bloque 1 seconde en haut, puis redescends lentement."],
+     cues:["Les genoux restent tendus, sans forcer.","Amplitude complète, sans rebondir en bas."]},
+    {reprend:"Gainage planche", sets:2, dur:25, rest:45, s2:{dur:30}}
+  ]
+};
+/* Un exercice repris du programme garde son nom, son geste et ses consignes. */
+CORPS.ex=CORPS.ex.map(x=>{
+  if(!x.reprend) return x;
+  const {depuis,duo,...e}=PROGRAM.flatMap(p=>p.ex).find(q=>q.n===x.reprend), {reprend,...neuf}=x;
+  return Object.assign(e,neuf);
+});
+const SEANCES=[...PROGRAM,CORPS];          // les trois du cycle, puis la reprise
+const seanceDe=id=>SEANCES.find(p=>p.id===id);
+const appel=(id,nom)=>id==="R"?"Séance de reprise":"Séance "+id+(nom?", "+String(nom).toLowerCase():"");
 
 /* durée estimée : travail + récup courante, hors transitions.
    Elle suit les objectifs courants, relevés par le niveau de difficulté,
    et doit rester sous 45 minutes : c'est ce que vérifie raiseLevel(). */
 function estimate(p){
+  const o=p.corps?e=>objectif("R",e,true):null;       // la reprise a ses propres objectifs
+  const dur=e=>o?o(e).d:getD(p.id,e), reps=e=>o?o(e).r:getR(p.id,e), repos=e=>o?o(e).rest:getRest(p.id,e);
   let s=0;
-  p.ex.forEach(e=>{
-    const work = e.type==="time" ? getD(p.id,e) : getR(p.id,e)*3.5*(e.side?2:1);
-    s += e.sets*(work+getRest(p.id,e));
+  p.ex.forEach((e,i)=>{
+    const work = e.type==="time" ? dur(e) : reps(e)*3.5*(e.side?2:1);
+    const colles = estDuo(p,i) ? Math.min(e.sets,p.ex[i+1].sets) : 0;   // séries enchaînées sans récupération
+    s += e.sets*work+(e.sets-colles)*repos(e)+colles*TRANSITION;
   });
   return Math.round(s/60);
 }
+/* Deux exercices alternés : une série du premier (`duo` nomme le second, placé
+   juste après), une série du second, puis la récupération. C'est ce qui fait
+   tenir un exercice de plus dans les 45 minutes sans en retirer un.
+   `ordreDe()` déroule la séance série par série ; avancer, revenir et passer ne
+   font que s'y déplacer. */
+const TRANSITION=15;
+const estDuo=(p,i)=>!!(p.ex[i]&&p.ex[i].duo&&p.ex[i+1]&&p.ex[i+1].n===p.ex[i].duo);
+function ordreDe(p){
+  const o=[];
+  for(let i=0;i<p.ex.length;i++){
+    const duo=estDuo(p,i), n=duo?Math.max(p.ex[i].sets,p.ex[i+1].sets):p.ex[i].sets;
+    for(let set=1;set<=n;set++){
+      if(set<=p.ex[i].sets) o.push({i,set});
+      if(duo&&set<=p.ex[i+1].sets) o.push({i:i+1,set});
+    }
+    if(duo) i++;
+  }
+  return o;
+}
 
 /* =========================================================
-   1 bis. FIGURES
-   Une illustration par exercice, dessinée en SVG dans la page : rien à charger,
-   rien à mettre en cache, ça marche hors ligne comme le reste.
-
-   Pictogramme réglé sur environ huit têtes, dans un repère 120×80, sol à y=72.
-   Les épaisseurs sont hiérarchisées — cuisse 5, mollet 4, bras 3,6, avant-bras 3
-   — et le tronc est une forme pleine qui porte les articulations : des membres
-   d'égale largeur et une tête ronde surdimensionnée ne peuvent faire qu'un
-   pantin enfantin. Le membre qui passe devant le corps est d'abord tracé à la
-   couleur du fond, un peu plus large : sans ce liseré il se fond dans le tronc
-   et le geste devient illisible sur les mouvements penchés.
-
-   Vue de profil, sauf mention. Conséquence à respecter : une barre dont l'axe
-   traverse les épaules s'y voit PAR LA TRANCHE, donc comme un disque, jamais
-   comme un trait horizontal — dessiner une barre vue de face sur un corps vu de
-   profil laisse croire qu'elle est dans l'axe du corps. Les exercices dont le
-   geste se perd de profil, comme les élévations latérales, sont dessinés de
-   face et le disent dans leur description.
-
-   Ces schémas donnent la position et l'angle qui décide de la technique ; les
-   consignes de l'exercice et le lien vidéo portent le reste.
+   1 bis. GESTES
+   Une image 3D par exercice, dans `gestes/` : `<geste>.webp` est l'animation en
+   boucle, `<geste>-fixe.webp` la position arrêtée. Le rouge désigne les muscles
+   qui travaillent, vif pour le principal, pâle pour ceux qui aident.
+   Le service worker les garde toutes : elles s'affichent hors ligne. Les
+   exercices tenus et les étirements n'ont pas d'animation, seulement l'image.
+   L'animation s'arrête et repart au toucher, et ne démarre pas si le téléphone
+   demande de limiter les mouvements.
    ========================================================= */
-
-const L=(a,b,w,loin=false,sep=false)=>
-  (sep?`<path style="stroke:var(--surface);fill:none;stroke-linecap:round;stroke-width:${w+2.2}" d="M${a[0]} ${a[1]} L${b[0]} ${b[1]}"/>`:"")+
-  `<path class="m${loin?" loin":""}" style="stroke-width:${w}" d="M${a[0]} ${a[1]} L${b[0]} ${b[1]}"/>`;
-const tronc=(e,h,we=9,wh=7.5)=>{const dx=h[0]-e[0],dy=h[1]-e[1],Lg=Math.hypot(dx,dy)||1,nx=-dy/Lg,ny=dx/Lg;
-  const p=(pt,w,s)=>`${pt[0]+nx*w/2*s},${pt[1]+ny*w/2*s}`;
-  return `<path class="t" d="M${p(e,we,1)} L${p(h,wh,1)} L${p(h,wh,-1)} L${p(e,we,-1)} Z"/>`;};
-const tete=(c,a=0)=>`<ellipse class="t" cx="${c[0]}" cy="${c[1]}" rx="3" ry="3.5" transform="rotate(${a} ${c[0]} ${c[1]})"/>`;
-const cou=(t,e)=>L(t,e,3.2);
-const bras=(e,c,m,loin,sep)=>L(e,c,3.6,loin,sep)+L(c,m,3,loin,sep);
-const jambe=(h,g,p,loin,sep)=>L(h,g,5,loin,sep)+L(g,p,4,loin,sep);
-
-/* barre vue par la tranche : le disque, avec son moyeu et l'about de barre */
-const disque=(x,y,r=7)=>`<g><circle class="matf" cx="${x}" cy="${y}" r="${r}"/>
-  <circle cx="${x}" cy="${y}" r="${r*0.34}" style="fill:var(--surface)"/>
-  <rect class="matf" x="${x-1.1}" y="${y-r-2.6}" width="2.2" height="2.8" rx=".8"/>
-  <rect class="matf" x="${x-1.1}" y="${y+r-0.2}" width="2.2" height="2.8" rx=".8"/></g>`;
-/* barre vue de face : seulement pour les figures dessinées de face */
-const barreFace=(a,b)=>`<g><path class="mat" style="stroke-width:1.8" d="M${a[0]} ${a[1]} L${b[0]} ${b[1]}"/>
- <rect class="matf" x="${a[0]-1.3}" y="${a[1]-4.5}" width="2.6" height="9" rx="1"/>
- <rect class="matf" x="${b[0]-1.3}" y="${b[1]-4.5}" width="2.6" height="9" rx="1"/></g>`;
-const halt=(x,y)=>`<g class="matf"><rect x="${x-3.2}" y="${y-1}" width="6.4" height="2" rx=".8"/><rect x="${x-5}" y="${y-3}" width="2.4" height="6" rx="1"/><rect x="${x+2.6}" y="${y-3}" width="2.4" height="6" rx="1"/></g>`;
-/* haltère tenu debout : un seul haltère saisi à deux mains par le disque du
-   haut, son axe est vertical — de profil il se voit donc dressé, pas couché. */
-const haltDebout=(x,y)=>`<g class="matf"><rect x="${x-1}" y="${y-3.2}" width="2" height="6.4" rx=".8"/><rect x="${x-3}" y="${y-5.4}" width="6" height="2.4" rx="1"/><rect x="${x-3}" y="${y+3}" width="6" height="2.4" rx="1"/></g>`;
-/* haltère vu par la tranche (bras tendu vers l'observateur) */
-const haltTranche=(x,y)=>`<g><circle class="matf" cx="${x}" cy="${y}" r="4.4"/><circle cx="${x}" cy="${y}" r="1.5" style="fill:var(--surface)"/></g>`;
-const banc=(x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1,Lg=Math.hypot(dx,dy)||1,nx=-dy/Lg*1.4,ny=dx/Lg*1.4;
-  return `<g class="banc"><path d="M${x1+nx} ${y1+ny} L${x2+nx} ${y2+ny} L${x2-nx} ${y2-ny} L${x1-nx} ${y1-ny} Z"/>
-   <rect x="${x1+4}" y="${y1}" width="2.2" height="${72-y1}" rx=".8"/><rect x="${x2-6}" y="${y2}" width="2.2" height="${72-y2}" rx=".8"/></g>`;};
-const marche=(x,y,w=32)=>`<g class="banc"><rect x="${x}" y="${y}" width="${w}" height="${72-y}" rx="1"/></g>`;
-/* Banc vu par le BOUT. Même règle que la barre : quand on est assis ou appuyé
-   EN TRAVERS du banc — dips, hip thrust — sa longueur part vers l'observateur et
-   il ne s'en voit, de profil, que la largeur d'assise. Le dessiner en planche
-   laisserait croire qu'on est allongé dessus, dans l'axe. */
-const bancTranche=(cx,yTop,w=12)=>`<g class="banc">
-  <rect x="${cx-w/2}" y="${yTop}" width="${w}" height="3.4" rx="1.2"/>
-  <rect x="${cx-1.4}" y="${yTop+3.2}" width="2.8" height="${72-yTop-3.2}" rx=".9"/>
-  <rect x="${cx-w/2+0.8}" y="70.2" width="${w-1.6}" height="2" rx=".8"/></g>`;
-const bande=(a,b)=>`<path class="band" d="M${a[0]} ${a[1]} Q ${(a[0]+b[0])/2} ${(a[1]+b[1])/2-8} ${b[0]} ${b[1]}"/>`;
-const axe=(a,b,c,d,t,tx,ty)=>`<path class="axe" d="M${a} ${b} L${c} ${d}"/><text class="axeT" x="${tx}" y="${ty}">${t}</text>`;
-const roue=(x,y)=>`<g><circle class="matf" cx="${x}" cy="${y}" r="6"/><circle cx="${x}" cy="${y}" r="2" style="fill:var(--surface)"/></g>`;
-
-const FIG={
-"Échauffement":{v:"profil", d:
-  /* cercles de bras : un bras haut, un bras bas, l'arc du geste entre les deux */
-  `<path class="axe" d="M46 16 A 13 13 0 0 0 46 42"/>`+
-  jambe([54,45],[51,58],[51,71],true)+tronc([54,27],[54,45])+
-  bras([54,27],[59,36],[60,45],true)+cou([54,22],[54,27])+tete([54,18])+
-  jambe([54,45],[57,58],[57,71])+bras([54,27],[50,19],[48,11],false,true)},
-
-"Développé couché":{v:"profil", d:
-  banc(22,50,102,50)+
-  jambe([50,50],[42,60],[40,71],true)+jambe([50,50],[45,61],[43,71])+
-  bras([81,46],[76,38],[76,31],true)+tronc([81,47],[50,50])+
-  cou([88,45],[81,47])+tete([91,44],-14)+bras([81,46],[79,38],[77,31],false,true)+
-  disque(77,29)},
-
-"Développé incliné haltères":{v:"profil", d:
-  banc(30,62,92,36)+
-  jambe([48,56],[40,64],[36,71],true)+jambe([48,56],[43,65],[39,71])+
-  bras([77,40],[76,33],[75,27],true)+tronc([77,41],[48,56])+
-  cou([83,37],[77,41])+tete([86,35],-28)+bras([77,40],[78,33],[77,27],false,true)+
-  haltTranche(76,25)},
-
-"Pompes sur poignées":{v:"profil", d:
-  `<g class="banc"><rect x="24" y="60" width="7" height="7" rx="1.2"/></g>`+
-  jambe([66,58],[84,64],[100,70],true)+
-  tronc([34,50],[66,58])+bras([34,50],[30,55],[29,60],true)+
-  cou([28,47],[34,50])+tete([25,46],72)+bras([34,50],[31,55],[30,60],false,true)+
-  jambe([66,58],[86,65],[102,70])},
-
-"Élévations latérales":{v:"face", d:
-  /* de face : de profil, les bras tendus sur les côtés pointeraient vers
-     l'observateur et le geste serait invisible */
-  jambe([60,46],[56,58],[55,71])+jambe([60,46],[64,58],[65,71])+
-  tronc([60,28],[60,46],13,10)+
-  bras([54,29],[42,32],[32,36])+bras([66,29],[78,32],[88,36])+
-  cou([60,23],[60,28])+tete([60,19])+
-  halt(30,36)+halt(90,36)},
-
-"Dips sur banc":{v:"profil", d:
-  /* Assis EN TRAVERS du banc : il se voit par le bout. Buste vertical devant
-     l'assise, bassin descendu sous le niveau des mains — c'est ce qui distingue
-     un dip d'une planche inversée. */
-  bancTranche(30,48,12)+
-  jambe([48,68],[66,58],[70,72],true)+
-  bras([44,53],[36,57],[35,48],true)+tronc([44,53],[48,68])+
-  cou([44,49.5],[44,53])+tete([44,46])+bras([44,53],[37,58],[36,48],false,true)+
-  jambe([48,68],[68,59],[72,72])},
-
-"Extension triceps haltère":{v:"profil", d:
-  /* Coudes au plafond, immobiles ; seuls les avant-bras descendent derrière la
-     nuque. L'haltère est dressé : c'est le disque du haut qu'on tient. */
-  jambe([56,47],[56,58],[56,71],true)+
-  bras([56,32],[62,19],[53,12],true)+tronc([56,32],[56,47])+
-  cou([53.5,28],[56,32])+tete([53,25])+bras([56,32],[63,19],[54,13],false,true)+
-  jambe([56,47],[57,58],[57,71])+haltDebout(51,10)},
-
-"Roue abdominale":{v:"profil", d:
-  roue(28,65)+
-  jambe([84,56],[88,68],[100,70],true)+
-  tronc([58,46],[84,56])+bras([58,46],[46,54],[34,62],true)+
-  cou([53,43],[58,46])+tete([50,42],20)+bras([58,46],[47,55],[35,63],false,true)},
-
-"Étirements":{v:"profil", d:
-  jambe([58,46],[62,58],[70,50],true)+
-  tronc([57,28],[58,46])+bras([57,28],[64,36],[69,47],true)+
-  jambe([58,46],[55,58],[55,71])+
-  cou([57,23],[57,28])+tete([57,19])+bras([57,28],[65,37],[70,48],false,true)},
-
-"Rowing barre buste penché":{v:"profil", d:
-  jambe([74,45],[77,58],[75,71],true)+jambe([74,45],[75,58],[73,71])+
-  tronc([50,32],[74,45])+bras([50,32],[54,41],[58,48],true)+
-  cou([45,28],[50,32])+tete([42,25],26)+bras([50,32],[55,41],[59,48],false,true)+
-  disque(60,49)+axe(48,32,74,45,"45°",64,34)+`<path class="axe" d="M74 45 L74 30"/>`},
-
-"Rowing unilatéral haltère":{v:"profil", d:
-  banc(30,50,88,50)+
-  jambe([84,44],[90,58],[88,71],true)+jambe([84,44],[78,50],[68,50])+
-  tronc([56,36],[84,44])+bras([56,36],[57,43],[58,50],true)+
-  cou([51,33],[56,36])+tete([48,31],24)+bras([56,36],[50,46],[46,57],false,true)+
-  haltTranche(45,60)},
-
-"Pullover haltère":{v:"profil", d:
-  banc(22,50,102,50)+
-  jambe([50,50],[42,60],[40,71],true)+jambe([50,50],[45,61],[43,71])+
-  bras([81,46],[88,39],[96,33],true)+tronc([81,47],[50,50])+
-  cou([87,46],[81,47])+tete([90,47],-8)+bras([81,46],[89,39],[97,33],false,true)+
-  haltTranche(99,31)},
-
-"Tirage visage élastique":{v:"profil", d:
-  /* Assis au sol, jambes tendues, la boucle autour des deux pieds : l'ancrage
-     est le pied, la traction arrive à hauteur de visage, et le trajet demandé
-     tient dans une boucle courte. */
-  `<path class="band" d="M80 70 Q 58 56 34 40"/>`+
-  jambe([34,67],[58,69],[80,70],true)+
-  bras([30,45],[20,44],[34,40],true)+tronc([30,45],[34,67])+
-  cou([29,40],[30,45])+tete([29,37])+bras([30,45],[21,45],[35,41],false,true)+
-  jambe([34,67],[58,70],[80,71])},
-
-"Curl biceps haltères":{v:"profil", d:
-  jambe([58,46],[55,58],[55,71],true)+jambe([58,46],[61,58],[61,71])+
-  tronc([58,28],[58,46])+bras([58,28],[57,38],[63,33],true)+
-  cou([58,23],[58,28])+tete([58,19])+bras([58,28],[58,38],[64,33],false,true)+
-  haltTranche(66,32)},
-
-"Gainage planche":{v:"profil", d:
-  jambe([68,58],[86,64],[102,70],true)+
-  tronc([34,50],[68,58])+bras([34,50],[28,57],[40,60],true)+
-  cou([28,48],[34,50])+tete([24,47],72)+bras([34,50],[29,58],[41,61],false,true)+
-  jambe([68,58],[88,65],[104,70])},
-
-"Soulevé de terre roumain":{v:"profil", d:
-  jambe([75,44],[78,58],[76,71],true)+jambe([75,44],[76,58],[74,71])+
-  tronc([50,33],[75,44])+bras([50,33],[52,43],[54,52],true)+
-  cou([45,29],[50,33])+tete([42,26],28)+bras([50,33],[53,43],[55,52],false,true)+
-  disque(56,55)+axe(47,30,77,43,"45°",66,32)+`<path class="axe" d="M77 43 L77 27"/>`},
-
-"Fente bulgare":{v:"profil", d:
-  banc(82,53,114,53)+
-  jambe([54,45],[72,60],[86,53],true)+tronc([54,27],[54,45])+
-  bras([54,27],[48,36],[45,46],true)+jambe([54,45],[51,58],[51,71])+
-  cou([54,22],[54,27])+tete([54,18])+bras([54,27],[61,36],[64,46],false,true)+
-  halt(44,48)+halt(64,48)+axe(51,58,51,71,"90°",36,62)+`<path class="axe" d="M51 58 L56 47"/>`},
-
-"Hip thrust":{v:"profil", d:
-  bancTranche(36,42,12)+
-  jambe([70,44],[86,56],[86,71],true)+
-  tronc([36,40],[70,44])+bras([36,40],[32,46],[30,42],true)+
-  cou([31,38],[36,40])+tete([27,37],78)+bras([36,40],[33,46],[31,42],false,true)+
-  jambe([70,44],[88,57],[88,71])+disque(70,41)},
-
-"Développé militaire debout":{v:"profil", d:
-  jambe([58,46],[55,58],[55,71],true)+jambe([58,46],[61,58],[61,71])+
-  tronc([58,28],[58,46])+bras([58,28],[60,21],[60,14],true)+
-  cou([58,23],[58,28])+tete([58,19])+bras([58,28],[61,21],[61,14],false,true)+
-  disque(61,12,6)},
-
-
-"Mollets debout":{v:"profil", d:
-  marche(44,64,34)+
-  jambe([58,44],[55,54],[56,64],true)+jambe([58,44],[61,54],[62,64])+
-  tronc([58,26],[58,44])+bras([58,26],[52,34],[49,43],true)+
-  cou([58,21],[58,26])+tete([58,17])+bras([58,26],[64,34],[67,43],false,true)+
-  halt(48,45)+halt(68,45)},
-
-"Gainage latéral":{v:"profil", d:
-  jambe([70,60],[88,66],[104,70],true)+
-  tronc([34,48],[70,60])+
-  cou([29,45],[34,48])+tete([26,44],60)+bras([34,48],[30,58],[42,60],false,true)},
-
-};
-
-/* Recherche vidéo plutôt qu'une vidéo précise : une adresse de vidéo finit par
-   mourir, une recherche non. */
+const FIXES=["planche","gainage-lateral","etirement-A","etirement-B","etirement-C"];
+const calme=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+const imageDe=(g,fixe)=>`gestes/${g}${fixe||FIXES.includes(g)?"-fixe":""}.webp`;
+function figureDe(e,cls){
+  const alt=`${e.n} : la position${FIXES.includes(e.geste)?"":" et le mouvement"} en 3D`;
+  if(FIXES.includes(e.geste)||cls==="accueil")
+    return `<div class="fig ${cls||""}"><img src="${imageDe(e.geste,true)}" width="600" height="450" alt="${esc(alt)}"></div>`;
+  const f=calme();
+  return `<button class="fig ${cls||""}" data-anim="${e.geste}" aria-pressed="${!f}" aria-label="${esc(alt)}. Toucher pour arrêter ou relancer.">
+    <img src="${imageDe(e.geste,f)}" width="600" height="450" alt=""></button>`;
+}
 const videoDe=n=>"https://www.youtube.com/results?search_query="+encodeURIComponent(n+" technique musculation");
 
-function figureDe(nom){
-  const f=FIG[nom]; if(!f) return "";
-  const vue=f.v==="face"?"vu de face":"vu de profil";
-  return `<svg class="fig" viewBox="0 0 120 80" role="img" aria-label="${esc(nom+", "+vue)}">
-    <line class="sol" x1="6" y1="72" x2="114" y2="72"/>${f.d}</svg>`;
+/* La charge se dessine toujours avec la barre ENTIÈRE et ses deux côtés : un
+   seul côté se lisait comme la moitié du travail. Les disques portent leur
+   poids, dans l'ordre où on les monte. */
+function chargeSVG(e,w){
+  const ds=detDe(e)[w]||[], barre=e.load==="bar", y=barre?44:52, H=2*y;
+  const ec=barre?96:52, l=Math.min(barre?30:26, (barre?66:104)/Math.max(1,ds.length)-3);
+  let o="";
+  [-1,1].forEach(c=>{
+    let x=175+c*ec;
+    ds.forEach(p=>{
+      const h=barre?Math.min(84,48+p*5):Math.min(92,40+p*18), X=c>0?x:x-l;
+      o+=`<rect class="dq" x="${X.toFixed(1)}" y="${y-h/2}" width="${l.toFixed(1)}" height="${h}" rx="6"/>`
+        +(l>=14?`<text x="${(X+l/2).toFixed(1)}" y="${y+6}"${l<24&&p%1?' style="font-size:11px"':""}>${fmt(p)}</text>`:"");
+      x+=c*(l+3);
+    });
+  });
+  const corps=barre
+    ? `<rect class="barre" x="6" y="38" width="338" height="12" rx="4"/><rect class="bague" x="80" y="32" width="11" height="24" rx="3"/><rect class="bague" x="259" y="32" width="11" height="24" rx="3"/>`
+    : `<rect class="barre" x="10" y="46" width="330" height="12" rx="4"/><rect class="bague" x="123" y="40" width="104" height="24" rx="6"/>`;
+  return `<svg class="charge" viewBox="0 0 350 ${H}" role="img" aria-label="${barre?"Barre":"Haltère"} : ${esc(compo(e,w))}">${corps}${o}</svg>`;
 }
+/* « 2 disques de 2 kg et 1 kg de chaque côté » */
+function compo(e,w){
+  const ds=detDe(e)[w]||[];
+  if(!ds.length) return e.load==="bar"?"barre seule, sans disque":"haltère seul, sans disque";
+  const vus=[...new Set(ds)].map(p=>{ const n=ds.filter(x=>x===p).length; return (n>1?n+" disques de ":"")+fmt(p)+" kg"; });
+  return vus.join(" et ")+" de chaque côté";
+}
+
+/* Icônes au trait, dessinées dans la page : même grille, même épaisseur. */
+const IC={
+  haltere:'<path class="f" d="M5 7h3v10H5zM16 7h3v10h-3z"/><path d="M8 12h8M2.5 10v4M21.5 10v4"/>',
+  agenda:'<path class="f" d="M4 6h16v14H4z"/><path d="M4 10h16M8 3.5v4M16 3.5v4M8.5 15l2.2 2.2 4.3-4.4"/>',
+  courbe:'<path class="f" d="M4 14h3.4v6H4zM10.3 10h3.4v10h-3.4zM16.6 6H20v14h-3.4z"/><path d="M4 9l6-4.5 3.5 1.5L19 2.5"/>',
+  reglages:'<path d="M4 8h7M17 8h3M4 16h3M13 16h7"/><circle class="f" cx="14" cy="8" r="3"/><circle class="f" cx="10" cy="16" r="3"/>',
+  chrono:'<circle class="f" cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5M12 3v3M18 6.5l1.5 1.5"/>',
+  geste:'<circle class="f" cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
+  retour:'<path d="M15 5l-7 7 7 7"/>',
+  allege:'<path d="M12 4v14M6 12.5l6 6 6-6"/>'
+};
+const ic=(k,t)=>`<svg class="ic" aria-hidden="true" width="${t||22}" height="${t||22}" viewBox="0 0 24 24">${IC[k]}</svg>`;
 
 /* =========================================================
    2. DONNÉES
@@ -726,6 +666,7 @@ async function load(){
   if(!DATA.gear) DATA.gear=JSON.parse(JSON.stringify(DEFAULT_GEAR));
   migrerHalteres();
   buildLoads();
+  if(calerSurLeFait()) localSave();
 }
 /* Les haltères se réglaient par un plafond et un pas fixe, ce qui ne décrit
    aucun sac de disques réel. On passe à un inventaire, comme la barre. Rien à
@@ -754,7 +695,7 @@ function trimDeleted(d){
 }
 function merge(a,b){
   const seen={}, dead=Object.assign({},a.deleted||{},b.deleted||{});
-  [].concat(b.history||[],a.history||[]).forEach(s=>{ if(s&&s.d&&!seen[s.d]&&!dead[s.d]) seen[s.d]=s; });
+  [].concat(b.history||[],a.history||[]).forEach(s=>{ if(s&&s.d&&!dead[s.d]&&(!seen[s.d]||(s.avis&&!seen[s.d].avis))) seen[s.d]=s; });
   const newer=(a.updated||0)>=(b.updated||0)?a:b, older=newer===a?b:a;
   const both=k=>Object.assign({},older[k]||{},newer[k]||{});
   return {
@@ -886,7 +827,7 @@ function lireBalance(txt){
 }
 
 /* Chiffrement de bout en bout.
-   La phrase saisie dans « Matériel » ne quitte jamais l'appareil. On en dérive
+   La phrase saisie dans « Sauvegarde » ne quitte jamais l'appareil. On en dérive
    deux valeurs distinctes, par deux sels différents :
    - un jeton d'authentification, envoyé au serveur : c'est lui qu'il faut
      donner à `wrangler secret put SYNC_KEY`, jamais la phrase ;
@@ -945,7 +886,7 @@ async function syncNow(silent){
         return false;
       }
     } else if(body&&body.history) remote=body; // sauvegarde d'avant le chiffrement
-    if(remote&&remote.history) DATA=merge(DATA,remote);
+    if(remote&&remote.history){ DATA=merge(DATA,remote); buildLoads(); calerSurLeFait(); }
     const payload=Object.assign({},DATA); delete payload.sync; delete payload.syncedAt; delete payload.cur;
     const p=await fetch(s.url,{method:"PUT",headers:Object.assign({"content-type":"application/json"},head),body:JSON.stringify(await seal(payload,k.key))});
     if(!p.ok) throw new Error("put");
@@ -1005,7 +946,7 @@ function importData(file){
     if(!DATA.gear) DATA.gear=JSON.parse(JSON.stringify(DEFAULT_GEAR));
     if(DATA.gear.dbBar==null) DATA.gear.dbBar=DEFAULT_GEAR.dbBar;
     migrerHalteres();
-    buildLoads(); save(); render();
+    buildLoads(); calerSurLeFait(); save(); render();
     const n=DATA.history.length-avant;
     toast(n?`${n} séance${n>1?"s":""} ajoutée${n>1?"s":""}, ${DATA.history.length} en tout`
            :"Aucune séance nouvelle : tout était déjà là");
@@ -1074,9 +1015,11 @@ function cutRest(pid,e){
   return true;
 }
 
-function levelUp(pid){
+/* `noms` limite la montée aux exercices faits : une séance de quinze minutes ne
+   dit rien des autres. */
+function levelUp(pid,noms){
   const p=PROGRAM.find(q=>q.id===pid); if(!p) return 0;
-  p.ex.forEach(e=>{
+  p.ex.filter(e=>!noms||noms.includes(e.n)).forEach(e=>{
     const k=wKey(pid,e);
     if(e.load==="none") return;                       // échauffement, étirements
     if(e.type==="time"){
@@ -1110,12 +1053,13 @@ function levelUp(pid){
    on la paie en récupération, seul levier qui durcit la séance en la
    raccourcissant. Et si même là ça ne rentre plus, on revient en arrière
    plutôt que d'allonger la séance. */
-function raiseLevel(pid){
+function raiseLevel(pid,noms){
   const p=PROGRAM.find(q=>q.id===pid); if(!p) return 0;
   const avant=JSON.stringify({w:DATA.weights,r:DATA.reps,d:DATA.dur,t:DATA.rest,l:DATA.level});
   const empreinte=()=>JSON.stringify(p.ex.map(e=>[getW(pid,e),getR(pid,e),getD(pid,e),getRest(pid,e)]));
   const depart=empreinte();
-  const n=levelUp(pid);
+  const n=levelUp(pid,noms);
+  calerSurLeFait();
   while(estimate(p)>45){
     const e=p.ex.filter(x=>x.rest>0&&getRest(pid,x)>restFloor(x))
                 .sort((a,b)=>getRest(pid,b)-getRest(pid,a))[0];
@@ -1127,19 +1071,17 @@ function raiseLevel(pid){
     const v=JSON.parse(avant);
     DATA.weights=v.w; DATA.reps=v.r; DATA.dur=v.d; DATA.rest=v.t; DATA.level=v.l;
     toast(bloque ? "Séance déjà à 45 minutes : impossible d'en ajouter"
-                 : "Maximum atteint avec ce matériel : ajoute un disque dans Matériel");
+                 : "Rien à monter pour l'instant : gagne d'abord des répétitions");
     return 0;
   }
   save();
   return n;
 }
-/* « Trop dur » est le miroir de « Trop facile », à une autre portée — et ce
-   n'est pas une étourderie. Une séance se juge trop facile à la fin, dans son
-   ensemble ; un exercice se révèle trop lourd tout de suite, celui-là et pas
-   les autres. On descend donc un seul exercice, d'un seul cran, en défaisant la
-   montée dans l'ordre inverse : les répétitions gagnées d'abord, la charge
-   ensuite, et la récupération rognée en dernier recours. Le réglage s'inscrit
-   dans les données : la prochaine séance repart de là. */
+/* « Trop dur » pendant la séance vise UN exercice : on le découvre là, celui-là
+   et pas les autres. On le descend d'un seul cran, en défaisant la montée dans
+   l'ordre inverse : les répétitions gagnées d'abord, la charge ensuite, et la
+   récupération rognée en dernier recours. Le réglage s'inscrit dans les
+   données : la prochaine séance repart de là. */
 const repsFloor=e=>Math.max(3,(e.reps||0)-3);
 const durFloor=e=>Math.max(15,Math.round((e.dur||0)*0.5));
 
@@ -1175,6 +1117,14 @@ function rendreRecup(pid,e){
   return null;
 }
 
+/* « Trop dur » répondu à la fin parle de la séance entière : chaque exercice
+   fait descend d'un cran, sauf ceux déjà allégés en route. */
+function baisseSeance(pid,noms,h){
+  const p=PROGRAM.find(q=>q.id===pid), deja=(h.events||[]).filter(x=>x.t==="dur").map(x=>x.n);
+  p.ex.forEach(e=>{ if(noms.includes(e.n)&&!deja.includes(e.n)) lowerEx(pid,e); });
+  if(DATA.level[pid]>0) DATA.level[pid]--;
+}
+
 const levelOf=pid=>(DATA.level||{})[pid]||0;
 const lastOf=pid=>DATA.history.filter(h=>h.id===pid)[0]||null;
 
@@ -1183,6 +1133,125 @@ function deleteSession(d){
   DATA.deleted[d]=Date.now();
   DATA.deleted=trimDeleted(DATA.deleted);
   save();
+}
+
+/* Une charge en mémoire ne vaut que si elle a été soulevée, ou méritée. Une
+   ancienne règle de progression avait inscrit 45 kg au développé couché après
+   quatre séries de 9 à 35 : dix kilos d'un coup, seul et sans pareur. On
+   recale donc les réglages sur la dernière séance RÉELLE de chaque exercice :
+   - un cran de charge de plus de 15 % exige d'avoir fait toutes les répétitions
+     de marge ; sinon on garde la charge faite, avec une répétition de plus ;
+   - un objectif de répétitions resté hors d'atteinte redescend à la meilleure
+     série faite, jamais sous cinq.
+   Le résultat ne dépend que de l'historique : le refaire ne change plus rien.
+   Les séances de reprise, légères exprès, ne servent pas de référence. */
+const REPS_MINI=5, HORS_ATTEINTE=0.75;
+function dernierFait(pid,e){
+  const h=DATA.history.find(x=>x.id===pid&&!x.leger&&(x.log||[]).some(l=>l.n===e.n&&l.r>0)); if(!h) return null;
+  const s=h.log.filter(l=>l.n===e.n&&l.r>0), w=Math.max(...s.map(l=>l.w||0)), haut=s.filter(l=>(l.w||0)===w);
+  return {w, s:haut, moy:haut.reduce((a,l)=>a+l.r,0)/haut.length, max:Math.max(...haut.map(l=>l.r)), min:Math.min(...haut.map(l=>l.r))};
+}
+function calerSurLeFait(){
+  let change=false;
+  PROGRAM.forEach(p=>p.ex.forEach(e=>{
+    if(e.type!=="reps") return;
+    const f=dernierFait(p.id,e); if(!f) return;
+    const k=wKey(p.id,e), marge=(e.reps||0)+MAX_REPS;
+    if((e.load==="bar"||e.load==="db")&&f.w>0){
+      const w=getW(p.id,e);
+      if(w>f.w*(1+GRAND_SAUT)&&f.min<marge){
+        const tenu=f.s.every(l=>l.pr==null||l.r>=l.pr);
+        DATA.weights[k]=f.w; DATA.reps[k]=Math.min(marge,Math.floor(f.moy)+(tenu?1:0)); change=true;
+      }
+      if(getW(p.id,e)!==f.w) return;          // autre charge : les répétitions ne se comparent plus
+    }
+    if(f.moy<getR(p.id,e)*HORS_ATTEINTE){
+      const r=Math.max(REPS_MINI,f.max);
+      if(r<getR(p.id,e)){ DATA.reps[k]=r; change=true; }
+    }
+  }));
+  return change;
+}
+
+/* =========================================================
+   2 quinquies. REPRISE EN DOUCEUR ET SÉANCE DE 15 MINUTES
+   Deux variantes d'une séance du programme, jamais un programme de plus : mêmes
+   exercices, mêmes noms, donc même historique et mêmes réglages.
+   - Reprise : après deux semaines sans séance, les trois suivantes passent à deux
+     séries et à une charge allégée. Après quatre semaines, elles sont précédées
+     de quatre séances « tout le corps » (`CORPS`). Repartir là où on s'était
+     arrêté donne surtout des courbatures, et l'envie de ne pas revenir. Rien de
+     tout ça ne touche aux réglages : la suite retrouve les vraies charges. On
+     peut toujours refuser.
+   - Quinze minutes : trois exercices, deux séries. Elle compte dans le cycle.
+   ========================================================= */
+const JOUR=86400000, PAUSE_LONGUE=14*JOUR, ARRET=28*JOUR, NB_CORPS=4, NB_LEGERES=3, ALLEGE=0.86;
+const PLEIN_KEY="workout:plein";   // date du refus, préférence de cet appareil
+let plein=0;
+try{ plein=+localStorage.getItem(PLEIN_KEY)||0; }catch(e){}
+function refuserReprise(oui){
+  plein=oui?Date.now():0;
+  try{ localStorage.setItem(PLEIN_KEY,String(plein)); }catch(e){}
+}
+/* Rend {depuis, faites, total, corps, refusee} si une reprise est en cours, sinon
+   null. `corps` : c'est encore le tour de la séance « tout le corps ». */
+function repriseEnCours(){
+  const d=[Date.now(),...DATA.history.map(h=>h.d)];
+  for(let k=0;k<NB_CORPS+NB_LEGERES&&k+1<d.length;k++){
+    const vide=d[k]-d[k+1]; if(vide<PAUSE_LONGUE) continue;
+    const n=vide>=ARRET?NB_CORPS:0;
+    return k<n+NB_LEGERES?{depuis:d[k+1], faites:k, total:n+NB_LEGERES, corps:k<n, refusee:plein>=d[k+1]+PAUSE_LONGUE}:null;
+  }
+  return null;
+}
+/* La séance à proposer : celle de reprise tant qu'elle s'impose, sinon le cycle. */
+function prochaine(){
+  const r=repriseEnCours();
+  return r&&r.corps&&!r.refusee?SEANCES.indexOf(CORPS):nextSession();
+}
+/* Deuxième palier de la séance de reprise : après deux séances, ou dès qu'elle a
+   paru facile ; jamais juste après l'avoir trouvée trop dure. */
+function palier2(){
+  const h=DATA.history.filter(x=>x.id==="R"), r=repriseEnCours();
+  if(!h.length||h[0].avis==="dur") return false;
+  return h[0].avis==="facile"||(r?r.faites:h.length)>=2;
+}
+const legerParDefaut=()=>{ const r=repriseEnCours(); return !!r&&!r.refusee; };
+
+function chargeAllegee(e,w){
+  if(e.load!=="bar"&&e.load!=="db") return w;
+  const l=listeDe(e).filter(v=>v<=w*ALLEGE);
+  return l.length?l[l.length-1]:(listeDe(e)[0]||w);
+}
+/* Objectifs d'un exercice, tels que la séance les proposera. */
+function objectif(pid,e,leger){
+  if(pid==="R"){
+    const x=Object.assign({},e,palier2()?e.s2:null), l=e.load==="bar"||e.load==="db"?listeDe(e):null;
+    /* jamais au-dessus de la charge prévue : l'inventaire arrondit vers le bas */
+    const w=l?(l.filter(v=>v<=x.def).pop()||l[0]):0;
+    return {w, r:x.reps||0, d:x.dur||0, rest:e.rest||0};
+  }
+  const o={w:getW(pid,e), r:getR(pid,e), d:getD(pid,e), rest:getRest(pid,e)};
+  if(!leger||e.load==="none") return o;
+  return {w:chargeAllegee(e,o.w), r:Math.min(o.r,e.reps||0), d:Math.max(15,Math.round(o.d*0.15)*5), rest:Math.max(o.rest,e.rest||0)};
+}
+/* Une séance du programme, éventuellement réduite. `v.ex` liste les exercices
+   retenus avec leurs séries : c'est lui qu'on inscrit dans la séance en cours
+   et dans l'historique, pour pouvoir la relire telle qu'elle a été faite. */
+function varianteDe(p,v){
+  if(!v||!Array.isArray(v.ex)) return p;
+  const ex=v.ex.map(x=>{ const e=estObjet(x)&&p.ex.find(q=>q.n===x.n);
+    return e?Object.assign({},e,{sets:x.sets||e.sets},x.dur?{dur:x.dur}:{}):null; }).filter(Boolean);
+  return ex.length?Object.assign({},p,{ex}):p;
+}
+function preparer(p,{leger,court,noms}={}){
+  if(p.corps) leger=true;
+  if(!leger&&!court) return null;
+  const choisis=court?["Échauffement",...(noms||p.court)]:p.ex.map(e=>e.n);
+  return {leger:!!leger, court:!!court, ex:choisis.map(n=>{
+    const e=p.ex.find(q=>q.n===n), x={n, sets:e.load==="none"?1:Math.min(2,e.sets)};
+    if(court&&e.load==="none") x.dur=120;
+    return x; })};
 }
 
 /* =========================================================
@@ -1245,54 +1314,36 @@ async function keepAwake(on){
 
 /* =========================================================
    4. TIMER
+   Il occupe tout l'écran. Deux usages : la récupération, qui montre ce qui
+   vient et permet de corriger la série finie, et l'effort chronométré, qui garde
+   les consignes sous les yeux. À zéro, l'écran passe à l'ambre.
    ========================================================= */
-/* La feuille se pose par-dessus la page. Sans réserve à sa hauteur, le bas de
-   l'écran d'exercice — consignes, lien vidéo, molettes — passe dessous et aucun
-   défilement ne le ramène : c'est la hauteur réelle qu'il faut mesurer, pas une
-   valeur écrite en dur, puisque la feuille se replie. */
-function reserverSousLaFeuille(){
-  if(!appEl) return;
-  const h=sheet.classList.contains("hidden")?0:sheet.offsetHeight;
-  /* Le pied de séance est fixé au bas de l'écran, comme la feuille, et passait
-     dessous : pendant une récupération, « Série validée », « Trop dur » et
-     « Arrêter » étaient hors d'atteinte. Il se pose maintenant SUR la feuille. */
-  const pied=view.querySelector(".foot");
-  if(pied) pied.style.bottom = h ? h+"px" : "";
-  appEl.style.paddingBottom = h ? (h+(pied?pied.offsetHeight:0)+24)+"px" : "";
-}
-/* Repli retenu d'une récup à l'autre, et même après un rafraîchissement : c'est
-   une préférence d'affichage, elle vit à part de l'état de séance et ne passe
-   donc ni par `merge()` ni par le serveur. */
-const MINI_KEY="workout:mini";
-let reduit=false;
-try{ reduit=localStorage.getItem(MINI_KEY)==="1"; }catch(e){}
-function appliquerReduction(){
-  sheet.classList.toggle("mini",reduit);
-  const b=el("t-reduce");
-  if(b){
-    b.setAttribute("aria-expanded",reduit?"false":"true");
-    b.setAttribute("aria-label",reduit?"Agrandir le minuteur":"Réduire le minuteur");
-  }
-  requestAnimationFrame(reserverSousLaFeuille);
-}
-function basculerReduction(){
-  reduit=!reduit;
-  try{ localStorage.setItem(MINI_KEY,reduit?"1":"0"); }catch(e){}
-  appliquerReduction();
+const mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+function teinte(){
+  const c=sheet.classList.contains("hidden")?"--concrete":sheet.classList.contains("alarm")?"--ambre":"--r-fond";
+  document.querySelector("meta[name=theme-color]").content=getComputedStyle(document.documentElement).getPropertyValue(c).trim();
 }
 const Timer={
-  total:0,end:0,left:0,running:false,int:null,done:null,fired:false,
+  total:0,end:0,left:0,running:false,int:null,done:null,fired:false,recup:true,sonneA:0,
   start(sec,label,onDone){
     this.total=sec; this.left=sec; this.end=Date.now()+sec*1000;
-    this.running=true; this.done=onDone; this.fired=false;
-    el("t-label").textContent=label;
-    peindreEnsuite();
-    sheet.classList.remove("hidden","alarm");
-    appliquerReduction();
-    el("t-toggle").textContent="Pause";
-    el("t-skip").textContent = label==="Récupération" ? "Passer la récup" : "Terminer";
+    this.running=true; this.done=onDone; this.fired=false; this.recup=label==="Récupération";
+    this.label=label;
+    sheet.classList.remove("hidden","alarm"); sheet.scrollTop=0;
+    document.body.classList.add("fige"); view.inert=true;
+    this.textes(); teinte();
     this.paint(); clearInterval(this.int);
     this.int=setInterval(()=>this.tick(),200);
+    el("t-skip").focus({preventScroll:true});
+  },
+  textes(){
+    el("t-label").textContent=this.fired?(this.recup?"C'est reparti":"Temps écoulé"):this.label;
+    el("t-opt").textContent=this.fired?(this.recup?"Voir l'exercice":""):"Options";
+    el("t-toggle").textContent=this.running||this.fired?"Pause":"Reprendre";
+    const e=S&&curEx();
+    el("t-skip").textContent=!this.recup?(this.fired?"Continuer":"Terminer")
+      :!this.fired||!e?"Reprendre maintenant":e.type==="time"?"Démarrer":"Série faite";
+    peindreEnsuite();
   },
   tick(){
     if(!this.running) return;
@@ -1301,10 +1352,9 @@ const Timer={
     if(this.left<=0&&!this.fired){ this.fired=true; this.ring(); }
   },
   ring(){
-    this.running=false; clearInterval(this.int);
-    alarmeDemarre(); sheet.classList.add("alarm");
-    el("t-label").textContent="Temps écoulé";
-    el("t-skip").textContent="Continuer";
+    this.running=false; clearInterval(this.int); this.sonneA=Date.now();
+    alarmeDemarre(); sheet.classList.add("alarm"); sheet.scrollTop=0;
+    this.textes(); teinte();
   },
   /* Temps réellement tenu. Mesurer à l'horloge murale comptait aussi le délai
      de réaction à l'alarme et les pauses : un gainage de 40 s tenu jusqu'au
@@ -1312,40 +1362,36 @@ const Timer={
      minuteur, lui, sait ce qu'il a décompté. */
   ecoule(){ return Math.max(0,Math.round(this.total-this.left)); },
   paint(){
-    const s=Math.ceil(this.left);
-    el("t-count").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+    el("t-count").textContent=mmss(Math.ceil(this.left));
     el("t-fill").style.width=(this.total?Math.max(0,this.left/this.total)*100:0)+"%";
   },
   toggle(){
     if(this.fired) return;
-    if(this.running){ this.running=false; this.left=Math.max(0,(this.end-Date.now())/1000); el("t-toggle").textContent="Reprendre"; }
-    else { this.running=true; this.end=Date.now()+this.left*1000; el("t-toggle").textContent="Pause"; }
+    if(this.running){ this.running=false; this.left=Math.max(0,(this.end-Date.now())/1000); }
+    else { this.running=true; this.end=Date.now()+this.left*1000; }
+    el("t-toggle").textContent=this.running?"Pause":"Reprendre";
   },
   add(d){
-    if(this.fired){ alarmeArrete(); this.fired=false; sheet.classList.remove("alarm"); el("t-label").textContent="Récupération"; el("t-skip").textContent="Passer la récup"; this.running=true; }
+    if(this.fired) return;
     this.left=Math.max(0,this.left+d); this.total=Math.max(this.total,this.left);
     if(this.running) this.end=Date.now()+this.left*1000;
     this.paint();
   },
-  stop(){
+  fermer(){
     this.running=false; clearInterval(this.int); alarmeArrete();
     sheet.classList.add("hidden"); sheet.classList.remove("alarm");
-    reserverSousLaFeuille();
-    const cb=this.done; this.done=null; if(cb) cb();
+    document.body.classList.remove("fige"); view.inert=false; teinte();
   },
+  stop(){ this.fermer(); const cb=this.done; this.done=null; if(cb) cb(); },
   /* referme le minuteur sans exécuter sa suite : pour quitter ou sauter un
      exercice pendant une récupération, sans faire avancer la séance au passage */
-  cancel(){
-    this.running=false; clearInterval(this.int); alarmeArrete(); this.done=null;
-    sheet.classList.add("hidden"); sheet.classList.remove("alarm");
-    reserverSousLaFeuille();
-  }
+  cancel(){ this.fermer(); this.done=null; }
 };
 
 /* =========================================================
    5. ÉTAT DE SÉANCE
    ========================================================= */
-let S=null; // {p, i, set, log:[], t0}
+let S=null; // {p, i, set, log:[], t0, v} ; v décrit une variante, voir 2 quinquies
 
 /* La séance en cours est réécrite dans le stockage à chaque changement, et
    relue au démarrage : un rafraîchissement, un onglet fermé ou une app tuée par
@@ -1355,7 +1401,7 @@ const REPRISE=12*3600*1000;   // au-delà, la séance est tenue pour abandonnée
 
 function saveCur(){
   if(!S) return;
-  DATA.cur={idx:S.idx, i:S.i, set:S.set, log:S.log, events:S.events,
+  DATA.cur={idx:S.idx, v:S.v||null, i:S.i, set:S.set, log:S.log, events:S.events,
             w:S.w, reps:S.reps, dur:S.dur, plan:S.plan,
             ecoule:Date.now()-S.t0, at:Date.now(), reposT0:S.reposT0||0,
             recup:(Timer.running&&!Timer.fired)?Timer.end:0};
@@ -1366,12 +1412,16 @@ function clearCur(){ DATA.cur=null; localSave(); }
 function reprendre(){
   const c=DATA.cur;
   if(!c||c.idx==null) return false;
-  const p=PROGRAM[c.idx];
+  let p=SEANCES[c.idx]&&varianteDe(SEANCES[c.idx],c.v);
   /* on ne reprend ni une séance d'un autre programme, ni une séance d'hier */
+  /* séance commencée avant que le programme ne change : on la finit telle quelle */
+  if(p&&!p.corps&&!c.v&&Array.isArray(c.w)&&c.w.length!==p.ex.length){
+    c.v={ex:PROGRAM[c.idx].ex.filter(e=>!e.depuis).map(e=>({n:e.n,sets:e.sets}))}; p=varianteDe(PROGRAM[c.idx],c.v);
+  }
   if(!p||!Array.isArray(c.w)||c.w.length!==p.ex.length||Date.now()-(c.at||0)>REPRISE){
     DATA.cur=null; return false;
   }
-  S={idx:c.idx, p, i:Math.min(c.i||0,p.ex.length-1), set:Math.max(1,c.set||1),
+  S={idx:c.idx, v:c.v||null, p, i:Math.min(c.i||0,p.ex.length-1), set:Math.max(1,c.set||1),
      log:c.log||[], events:c.events||[], w:c.w, reps:c.reps,
      dur:c.dur||p.ex.map(e=>getD(p.id,e)),
      plan:c.plan||p.ex.map(e=>({w:getW(p.id,e), r:getR(p.id,e), d:getD(p.id,e), rest:getRest(p.id,e)})),
@@ -1383,17 +1433,21 @@ function reprendre(){
   return true;
 }
 
-function startSession(idx){
+function startSession(idx,opt){
   audioOn(); keepAwake(true);
-  const p=PROGRAM[idx];
+  const v=preparer(SEANCES[idx],opt), p=varianteDe(SEANCES[idx],v);
   /* `plan` fige l'objectif au moment où la séance commence : c'est lui, et non
      les réglages courants, qui sert de référence au récapitulatif. Les relire
      plus tard donnerait une comparaison qui bouge à chaque montée de niveau. */
-  S={idx, p, i:0, set:1, log:[], events:[], t0:Date.now(),
-     w:p.ex.map(e=>getW(p.id,e)), reps:p.ex.map(e=>getR(p.id,e)), dur:p.ex.map(e=>getD(p.id,e)),
-     plan:p.ex.map(e=>({w:getW(p.id,e), r:getR(p.id,e), d:getD(p.id,e), rest:getRest(p.id,e)}))};
-  render();
+  const plan=p.ex.map(e=>objectif(p.id,e,v&&v.leger));
+  S={idx, v, p, i:0, set:1, log:[], events:[], t0:Date.now(),
+     w:plan.map(o=>o.w), reps:plan.map(o=>o.r), dur:plan.map(o=>o.d), plan};
+  ecran={k:"accueil"}; render(); scrollTo(0,0);
 }
+
+/* Objectif courant d'un exercice de la séance : les réglages, ou le plan figé
+   quand la séance est allégée et ne doit pas les suivre. */
+const visee=i=>S.v&&S.v.leger?S.plan[i]:objectif(S.p.id,S.p.ex[i],false);
 
 function curEx(){ return S.p.ex[S.i]; }
 
@@ -1405,7 +1459,8 @@ function curEx(){ return S.p.ex[S.i]; }
 const enRecup=()=>!!(S&&S.reposT0&&Timer.done);
 function exConcerne(){
   if(!enRecup()) return S.i;
-  return S.set===1&&S.i>0 ? S.i-1 : S.i;
+  const d=S.log[S.log.length-1], i=d?S.p.ex.findIndex(e=>e.n===d.n):-1;
+  return i<0?S.i:i;
 }
 
 function validateSet(){
@@ -1416,19 +1471,21 @@ function validateSet(){
      se reconstitue pas après coup. */
   S.log.push({
     n:e.n, t:e.type, load:e.load, side:!!e.side, uni:!!e.uni, part:e.part||0, set:S.set,
-    w:S.w[i], r:S.reps[i],
+    w:S.w[i], r:S.reps[i], r0:S.reps[i],
     d:e.type==="time" ? Math.max(1,Timer.ecoule()) : null,
     pw:pl.w, pr:pl.r, pd:pl.d, prest:pl.rest, rest:null
   });
   /* La série suivante repart de l'objectif : sans ça, une série écourtée à 6
      faisait proposer 6 à toutes les autres, et l'historique devenait faux dès
      qu'on validait sans regarder. */
-  S.reps[i]=getR(S.p.id,e);
+  S.reps[i]=visee(i).r;
   advance();
   if(S.i>=S.p.ex.length) return finish();   // dernier exercice : on termine ici
-  const rest=getRest(S.p.id,e);
-  if(rest>0){ S.reposT0=Date.now(); Timer.start(rest,"Récupération",()=>{ noterRepos(); render(); }); }
-  render();
+  const rest=visee(i).rest, suivant=S.i!==i;
+  const enchaine=estDuo(S.p,i)&&S.i===i+1;
+  if(enchaine) toast("Enchaîne sans pause : "+curEx().n);
+  if(rest>0&&!enchaine){ S.reposT0=Date.now(); Timer.start(rest,"Récupération",()=>{ noterRepos(); render(); }); }
+  render(); if(suivant) scrollTo(0,0);
 }
 /* La récupération réellement prise appartient à la série qui la précède : elle
    n'est connue qu'à la fin du décompte, qu'il soit allé au bout, prolongé ou
@@ -1436,29 +1493,62 @@ function validateSet(){
 function noterRepos(){
   if(!S||!S.reposT0) return;
   const d=S.log[S.log.length-1];
-  if(d) d.rest=Math.max(0,Math.round((Date.now()-S.reposT0)/1000));
+  const fin=Timer.fired&&Timer.recup?Timer.sonneA:Date.now();   // l'écran ambre peut servir pendant la série
+  if(d) d.rest=Math.max(0,Math.round((fin-S.reposT0)/1000));
   S.reposT0=null;
 }
 function advance(){
-  const e=curEx();
-  if(S.set>=e.sets){ S.i++; S.set=1; } else S.set++;
+  const o=ordreDe(S.p), k=o.findIndex(x=>x.i===S.i&&x.set===S.set);
+  const passes=S.events.filter(x=>x.t==="passe").map(x=>x.i);
+  const s=o.slice(k+1).find(x=>!passes.includes(x.i));
+  S.i=s?s.i:S.p.ex.length; S.set=s?s.set:1;
+}
+function reculer(){
+  const o=ordreDe(S.p), k=o.findIndex(x=>x.i===S.i&&x.set===S.set);
+  /* un exercice passé ne se rouvre que juste après, tant qu'aucune série n'a suivi */
+  const passes=S.events.filter(x=>x.t==="passe"&&x.k!==S.log.length).map(x=>x.i);
+  const s=o.slice(0,Math.max(0,k)).reverse().find(x=>!passes.includes(x.i));
+  if(!s) return;
+  S.i=s.i; S.set=s.set;
+  S.events=S.events.filter(x=>!(x.t==="passe"&&x.i===S.i));
 }
 
-/* La feuille recouvre le pied de séance : sans cette ligne, on regarde un
-   décompte sans savoir s'il faut recharger la barre ou sortir les haltères. */
+/* Ce que l'écran du minuteur montre sous le décompte.
+   En récupération : la série qui vient de finir, corrigeable d'un toucher, puis
+   la suite, avec la charge à monter quand elle change. Pendant un effort au
+   temps : les consignes, qu'il faut pouvoir lire sans quitter le décompte. */
+const phraseObj=(e,i)=>e.type==="time"?duree(S.dur[i]):S.reps[i]+" fois"+(e.load==="bar"||e.load==="db"?" "+fmt(S.w[i])+" kg":"");
 function peindreEnsuite(){
-  const n=el("t-next"); if(!n) return;
-  const e=S&&S.p.ex[S.i];
-  if(!e){ n.className="ensuite vide"; return; }
-  n.className="ensuite";
-  /* au milieu d'un exercice, ce qui vient est une série de plus : répéter le nom
-     n'apprendrait rien. C'est au changement d'exercice que l'information compte,
-     parce qu'il faut recharger la barre ou sortir les haltères. */
-  const suite = S.set>1
-    ? {titre:`Série ${S.set} sur ${e.sets}`, detail:`${e.n} · ${paramsOf(S.p.id,e)}`}
-    : {titre:e.n, detail:paramsOf(S.p.id,e)};
-  n.innerHTML=`<div class="el">Ensuite</div><div class="en">${esc(suite.titre)}</div>
-               <div class="ep">${esc(suite.detail)}</div>`;
+  const n=el("t-next"), e=S&&S.p.ex[S.i];
+  if(!e){ n.innerHTML=""; return; }
+  if(!Timer.recup){
+    n.innerHTML=Timer.fired?`<div class="ex-suite">${esc(e.n)}</div>`
+      :figureDe(e)+`<div class="fait">Comment faire</div><ol class="etapes">${e.faire.map(c=>`<li>${esc(c)}</li>`).join("")}</ol>`
+      +(e.stop?`<p>${esc(e.stop)}</p>`:"");
+    return;
+  }
+  const i=S.i, charge=e.load==="bar"||e.load==="db";
+  if(Timer.fired){
+    n.innerHTML=`<div class="ex-suite">${esc(e.n)}</div><div class="texte">Série ${S.set} sur ${e.sets}</div>
+      <div class="enorme">${e.type==="time"?duree(S.dur[i]):S.reps[i]+(charge?" × "+fmt(S.w[i])+" kg":" fois")}</div>`;
+    return;
+  }
+  const l=S.log[S.log.length-1], meme=!!l&&l.n===e.n, avant=S.log.filter(x=>x.n===e.n).pop();
+  let haut="";
+  if(l&&l.t==="reps"){
+    const c=Math.max(2,l.r0!=null?l.r0:l.r);
+    haut=`<div class="fait">${meme?`Série ${l.set}`:esc(l.n)} : ${l.r} répétition${l.r>1?"s":""} faite${l.r>1?"s":""}</div>
+      <div class="cinq">${[c-2,c-1,c,c+1,c+2].map(v=>`<button data-corr="${v}" aria-pressed="${v===l.r}" aria-label="${v} répétitions">${v}</button>`).join("")}</div>
+      <p class="gris">Touche un autre nombre pour corriger.</p>`;
+  } else if(l) haut=`<div class="fait">${esc(l.n)} : fait</div>`;
+  const change=charge&&(!avant||avant.w!==S.w[i]);
+  n.innerHTML=haut+`<div class="suite"><p class="gris">Ensuite</p>
+    <h2>${meme?`Série ${S.set}`:esc(e.n)}, ${phraseObj(e,i)}</h2>
+    ${estDuo(S.p,i)&&S.set<=S.p.ex[i+1].sets?`<p class="gris">Puis ${esc(S.p.ex[i+1].n)}, sans pause entre les deux.</p>`:""}
+    ${change?chargeSVG(e,S.w[i])+`<div class="compo">${e.load==="bar"?"Barre":e.uni?"Un seul haltère":"Deux haltères pareils"} : ${esc(compo(e,S.w[i]))}.</div>`
+      :charge?`<p class="gris">${meme?"Même charge, ne touche à rien.":"Même charge que la série d'avant."}</p>`
+      :e.load==="band"?`<p class="gris">Prends l'élastique.</p>`:e.load==="bw"&&S.set===1?`<p class="gris">Au poids du corps, rien à charger.</p>`:""}
+  </div>`;
 }
 
 function startWork(){
@@ -1473,11 +1563,23 @@ function startWork(){
    laisser les anciennes valeurs annulerait la montée pour ces exercices-là. */
 function harder(){
   const pid=S?S.p.id:null; if(!pid) return;
-  const n=raiseLevel(pid);
+  if(S.p.corps){                            // séance de reprise : une répétition de plus, ici seulement
+    const j=exConcerne(), e=S.p.ex[j];
+    if(e.load==="none") return toast("Garde-en sous le pied");
+    if(e.type==="time") S.plan[j].d=S.dur[j]+=5; else S.plan[j].r=S.reps[j]=S.plan[j].r+1;
+    toast(e.n+" : un peu plus");
+    return render();
+  }
+  if(S.v&&S.v.leger){                       // reprise : on retrouve les charges d'avant, sans rien monter
+    S.p.ex.forEach((e,i)=>{ if(i<S.i) return; const o=objectif(pid,e,false); S.plan[i]=o; S.w[i]=o.w; S.reps[i]=o.r; S.dur[i]=o.d; });
+    S.events.push({at:Date.now(), t:"facile", i:S.i, n:curEx().n, quoi:"charges d'avant"});
+    toast("Tes charges d'avant pour la suite de la séance");
+    return render();
+  }
+  const n=raiseLevel(pid,S.v?S.p.ex.map(e=>e.n):null);
   if(!n) return render();
   S.p.ex.forEach((e,i)=>{ S.w[i]=getW(pid,e); S.reps[i]=getR(pid,e); S.dur[i]=getD(pid,e); });
   S.events.push({at:Date.now(), t:"facile", i:S.i, n:curEx().n, quoi:"niveau "+n});
-  if(Timer.done) peindreEnsuite();
   toast("Niveau "+n+" : la suite de la séance est relevée");
   render();
 }
@@ -1489,14 +1591,26 @@ function harder(){
 function plusDur(){
   if(!S) return;
   /* pendant la récup, « trop dur » parle de la série qu'on vient de finir */
-  const j=exConcerne(), e=S.p.ex[j], quoi=lowerEx(S.p.id,e);
+  const j=exConcerne(), e=S.p.ex[j], leger=S.v&&S.v.leger, quoi=leger?allegerIci(j):lowerEx(S.p.id,e);
   if(!quoi) return toast(e.n+" est déjà au plus bas");
-  S.w[j]=getW(S.p.id,e); S.reps[j]=getR(S.p.id,e); S.dur[j]=getD(S.p.id,e);
+  if(!leger){ S.w[j]=getW(S.p.id,e); S.reps[j]=getR(S.p.id,e); S.dur[j]=getD(S.p.id,e); }
   S.events.push({at:Date.now(), t:"dur", i:j, n:e.n, quoi});
   save();
-  if(Timer.done) peindreEnsuite();
   toast(e.n+" : "+quoi);
   render();
+}
+
+/* En reprise, « trop dur » n'allège que la séance en cours : les réglages, eux,
+   attendent le retour aux vraies charges. */
+function allegerIci(j){
+  const e=S.p.ex[j], o=S.plan[j]=Object.assign({},S.plan[j]);
+  if(e.type==="time"){ if(o.d<=15) return null; o.d=S.dur[j]=Math.max(15,o.d-5); return "durée ramenée à "+o.d+" s"; }
+  if(e.load==="bar"||e.load==="db"){
+    const l=listeDe(e), i=nearest(l,S.w[j]);
+    if(i>0){ o.w=S.w[j]=l[i-1]; return "charge ramenée à "+fmt(o.w)+" kg"; }
+  }
+  if(o.r<=3) return null;
+  o.r=S.reps[j]=o.r-1; return "répétitions ramenées à "+o.r;
 }
 
 async function finish(){
@@ -1509,14 +1623,16 @@ async function finish(){
   const sets=S.log.filter(l=>l.load!=="none").length;
   const entree={d:Date.now(), id:S.p.id, name:S.p.name, mins, vol, sets,
                 lvl:levelOf(S.p.id), log:S.log, events:S.events};
+  if(S.v){ entree.ex=S.v.ex; if(S.v.leger) entree.leger=true; if(S.v.court) entree.court=true; }
   DATA.history.unshift(entree);
-  S.p.ex.forEach((e,i)=>{ if(e.load==="bar"||e.load==="db") DATA.weights[wKey(S.p.id,e)]=S.w[i]; });
-  DATA.nextIdx=(S.idx+1)%PROGRAM.length;
+  if(!entree.leger) S.p.ex.forEach((e,i)=>{ if(e.load==="bar"||e.load==="db") DATA.weights[wKey(S.p.id,e)]=S.w[i]; });
+  if(!S.p.corps) DATA.nextIdx=(S.idx+1)%PROGRAM.length;   // la reprise ne fait pas avancer le cycle
   /* `S` se ferme AVANT la sauvegarde : tant qu'il vit, un rendu qui passe par là
      remettrait « en cours » une séance déjà enregistrée. */
-  DATA.cur=null; S=null;
+  DATA.cur=null; S=null; bilanFin=null;
+  if(!entree.leger) calerSurLeFait();
+  ecran={k:"bilan",h:entree,frais:true}; render(); scrollTo(0,0);
   await save();
-  renderDone(entree);
 }
 
 /* Progression d'un exercice d'une séance à l'autre. Une séance ne se compare
@@ -1543,7 +1659,7 @@ function resumeEx(log,e){
 
 function progression(){
   return PROGRAM.map(p=>{
-    const seances=DATA.history.filter(h=>h.id===p.id).slice(0,MAX_COL);   // déjà du plus récent au plus ancien
+    const seances=DATA.history.filter(h=>h.id===p.id&&!h.leger&&!h.court).slice(0,MAX_COL);   // déjà du plus récent au plus ancien
     if(!seances.length) return null;
     const lignes=p.ex.filter(e=>e.load!=="none").map(e=>{
       const cases=seances.map(h=>resumeEx(h.log,e));
@@ -1562,9 +1678,11 @@ function progression(){
    Les séances enregistrées avant que le prévu ne soit inscrit n'ont pas de
    référence : on reconstitue alors l'objectif à partir de la première série, et
    on ne compte que les exercices dont il reste une trace — plutôt que de faire
-   passer pour un échec ce qui n'a simplement jamais été noté. */
+   passer pour un échec ce qui n'a simplement jamais été noté. Un exercice passé
+   n'entre pas non plus dans la moyenne : on peut s'arrêter après le premier. */
 function bilan(h){
-  const p=PROGRAM.find(q=>q.id===h.id); if(!p||!h.log) return null;
+  const base=seanceDe(h.id); if(!base||!h.log) return null;
+  const p=avecAnciens(varianteDe(base,h),h);
   const complet=(h.log||[]).some(l=>l.t);
   const ajuste={};
   (h.events||[]).forEach(ev=>{ if(ev.t==="dur") ajuste[ev.n]=true; });
@@ -1596,9 +1714,9 @@ function bilan(h){
   });
   /* Un objectif abaissé exprès en séance ne se compte pas comme un manque :
      sinon « Trop dur » punirait celui qui s'en sert honnêtement. */
-  const comptes=lignes.filter(l=>l.taux!=null&&!l.ajuste&&(complet||!l.vide));
+  const comptes=lignes.filter(l=>l.taux!=null&&!l.ajuste&&!l.vide);
   const taux=comptes.length?comptes.reduce((a,l)=>a+l.taux,0)/comptes.length:null;
-  return {lignes, taux, complet, ajustes:lignes.filter(l=>l.ajuste).length};
+  return {lignes, taux, complet, faits:lignes.filter(l=>!l.vide).length, ajustes:lignes.filter(l=>l.ajuste).length};
 }
 function motDuTaux(t){
   if(t==null) return "";
@@ -1618,9 +1736,16 @@ function motDuTaux(t){
    incomparable du jour au lendemain.
    Le coefficient est relu dans le PROGRAMME quand le journal ne le porte pas :
    c'est ce qui rend le calcul rétroactif sur les séances déjà enregistrées. */
+/* Le programme tel qu'il était ce jour-là : sans les exercices ajoutés depuis,
+   avec ceux qui en sont sortis. */
+function avecAnciens(p,h){
+  const sortis=ANCIENS.filter(e=>e.pid===p.id&&(h.log||[]).some(l=>l.n===e.n));
+  const faits=n=>(h.log||[]).some(l=>l.n===n);
+  return Object.assign({},p,{ex:p.ex.filter(e=>!(e.depuis&&!h.ex&&h.d<e.depuis+86400000&&!faits(e.n))).concat(sortis)});
+}
 function exerciceParNom(n){
   for(const p of PROGRAM){ const e=p.ex.find(x=>x.n===n); if(e) return e; }
-  return null;
+  return CORPS.ex.concat(ANCIENS).find(e=>e.n===n)||null;
 }
 function partDe(l){
   if(l.part!=null) return l.part;
@@ -1663,21 +1788,18 @@ function volumeExterne(log){
 
 /* =========================================================
    6. RENDU
+   `ecran` retient ce qui est affiché hors séance : une synchronisation qui se
+   termine redessine l'écran où l'on est, elle ne ramène pas à l'accueil.
    ========================================================= */
 const el=id=>document.getElementById(id);
-const view=el("view"), sheet=el("timer-sheet"), appEl=el("app");
+const view=el("view"), sheet=el("timer-sheet"), options=el("options");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>String(n).replace(".",",");
+const pl=(n,mot)=>n+" "+mot+(n>1?"s":"");
 
 function toast(m){
   const t=el("toast"); t.textContent=m; t.classList.add("show");
   clearTimeout(t._x); t._x=setTimeout(()=>t.classList.remove("show"),2600);
-}
-
-function weekCount(){
-  const now=new Date(), day=(now.getDay()+6)%7;
-  const mon=new Date(now); mon.setHours(0,0,0,0); mon.setDate(now.getDate()-day);
-  return DATA.history.filter(h=>h.d>=mon.getTime()).length;
 }
 
 /* Le cycle reprend où il s'est arrêté, même au changement de semaine. Repartir
@@ -1689,143 +1811,236 @@ function nextSession(){
 
 /* Paramètres tels qu'ils seront proposés, niveau de difficulté compris. */
 const duree=s=>s>=60 ? (s%60 ? Math.floor(s/60)+" min "+(s%60) : Math.round(s/60)+" min") : s+" s";
-function paramsOf(pid,e){
-  if(e.type==="time") return (e.sets>1?e.sets+" × ":"")+duree(getD(pid,e));
-  const charge={bar:fmt(getW(pid,e))+" kg",
-                db:fmt(getW(pid,e))+(e.uni?" kg, un seul haltère":" kg par haltère"),
-                bw:"poids du corps", band:"élastique"}[e.load];
-  const rec=getRest(pid,e);
-  return e.sets+" × "+getR(pid,e)+(e.side?" par côté":"")+
-         (charge?" · "+charge:"")+(rec?" · récup "+duree(rec):"");
+function chargeCourte(e,o){
+  return e.load==="bar"?fmt(o.w)+" kg":e.load==="db"?(e.uni?"":"2 × ")+fmt(o.w)+" kg":"";
 }
+function paramsOf(pid,e,leger){
+  const o=objectif(pid,e,leger);
+  if(e.type==="time") return (e.sets>1?e.sets+" × ":"")+duree(o.d);
+  const c=chargeCourte(e,o);
+  return e.sets+" × "+o.r+(e.side?" par côté":"")+(c?", "+c:"");
+}
+const vrais=p=>p.ex.filter(e=>e.load!=="none");
 
 const jour=d=>new Date(d).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"2-digit"});
+const jourLong=d=>{ const t=new Date(d).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}); return t[0].toUpperCase()+t.slice(1); };
+const minuit=t=>{ const d=new Date(t); d.setHours(0,0,0,0); return d.getTime(); };
+const joursDepuis=t=>Math.round((minuit(Date.now())-minuit(t))/86400000);
+
+const nav=a=>`<nav class="nav" aria-label="Navigation">${[["accueil","haltere","Aujourd'hui"],["programme","agenda","Programme"],["suivi","courbe","Suivi"],["reglages","reglages","Réglages"]]
+  .map(([k,i,n])=>`<button data-nav="${k}"${k===a?' aria-current="page"':""}>${ic(i,26)}${n}</button>`).join("")}</nav>`;
+const retour=(k,n)=>`<div class="haut"><button class="lien" data-nav="${k}">${ic("retour")}${n}</button></div>`;
+
+let ecran={k:"accueil"};
+const ECRANS={accueil:renderHome, programme:renderProgramme, seance:renderSeance, court:renderCourt, fiche:renderFiche,
+              suivi:renderBody, bilan:()=>renderDone(ecran.h,ecran.frais),
+              reglages:renderReglages, gear:renderGear, sauvegarde:renderSauvegarde, balance:renderBalance};
+function aller(k,plus){ ecran=Object.assign({k},plus); render(); scrollTo(0,0); }
+/* Une synchronisation terminée en fond ne redessine pas un formulaire en cours
+   de saisie : ce qu'on y tape serait perdu. */
+function rafraichir(){ if(!S&&!["gear","sauvegarde","bilan","court"].includes(ecran.k)) render(); }
+
+function listeExos(p,leger,n){
+  return vrais(p).slice(0,n).map(e=>`<button class="ligne" data-fiche="${esc(e.n)}"><b>${esc(e.n)}</b><span class="dr">${paramsOf(p.id,e,leger)}</span>${e.duo&&p.ex.some(x=>x.n===e.duo)?`<span class="so">En alternance avec ${esc(e.duo)}</span>`:""}</button>`).join("");
+}
+/* Bloc d'ouverture d'une séance : l'image du premier exercice et la charge à
+   préparer. C'est la seule chose à faire avant d'appuyer sur « Commencer ». */
+function pourCommencer(p,leger){
+  const e=vrais(p)[0], o=objectif(p.id,e,leger), plein=objectif(p.id,e,false);
+  return figureDe(e,"accueil")+(o.w?chargeSVG(e,o.w)+`<div class="compo">Pour commencer : ${esc(compo(e,o.w))}</div>`:"")
+    +`<p class="empty" style="padding:2px 0 0">${esc(e.n)}, ${paramsOf(p.id,e,leger)}${leger&&o.w<plein.w?`, au lieu de ${fmt(plein.w)} kg`:""}</p>`;
+}
 
 function renderHome(){
-  const idx=nextSession(), p=PROGRAM[idx];
-  const h=DATA.history;
-  const lvl=levelOf(p.id), prec=lastOf(p.id);
+  const idx=prochaine(), base=SEANCES[idx], der=DATA.history[0];
+  const r=repriseEnCours(), leger=legerParDefaut();
+  const p=varianteDe(base,preparer(base,{leger}));
+  const ecart=der?joursDepuis(der.d):99;
+  if(ecart<=1&&ecart>=0) return renderRepos(der,idx,ecart);
   view.innerHTML=`
-  <div class="top" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
-    <div><h1>Salle à la maison</h1><div class="sub">3 séances par semaine · 45 min maxi</div></div>
-    <div style="flex:none;display:flex;gap:14px">
-      <button id="suivi" class="sub" style="text-decoration:underline;text-underline-offset:3px">Suivi</button>
-      <button id="gear" class="sub" style="text-decoration:underline;text-underline-offset:3px">Matériel</button>
-    </div>
+  <p class="date">${jourLong(Date.now())}</p>
+  <h1 class="grand">${leger?"Reprise en douceur":"Séance "+p.id}</h1>
+  <p class="sous">${p.corps?"":leger?`Séance ${p.id}, `:""}${leger&&!p.corps?esc(p.name.toLowerCase()):esc(p.name)}, ${leger&&!p.corps?"":vrais(p).length+" exercices, "}environ ${estimate(p)} minutes</p>
+  ${leger?`<p class="texte">${r.faites?`Séance ${r.faites+1} sur ${r.total} de la reprise. On reste léger, le temps que le corps se réhabitue.`
+     :"Ça fait un moment. On repart plus léger, pour limiter les courbatures."}</p>`:""}
+  ${pourCommencer(p,leger)}
+  <button class="solid" style="margin-top:16px" data-start="${idx}" data-leger="${leger?1:0}">Commencer</button>
+  <button class="second" style="margin-top:10px" data-court="${idx}">${ic("chrono")}J'ai 15 minutes</button>
+  <div class="deux">
+    ${r?`<button class="lien" id="${leger?"plein":"doux"}">${leger?"Mes charges d'avant":"Reprendre plus léger"}</button>`:"<span></span>"}
+    <button class="lien" data-nav="programme">Changer de séance</button>
   </div>
-  <div class="hero">
-    <div class="kicker">Prochaine séance</div>
-    <h2>${p.id} · ${esc(p.name)}</h2>
-    <p class="focus">${esc(p.focus)}</p>
-    ${prec?`<p class="focus" style="color:var(--steel);margin-top:8px">Dernière séance ${p.id} le ${jour(prec.d)}, au niveau ${prec.lvl||0}.</p>`:""}
-    <div class="meta">
-      <div><b>${estimate(p)}</b>minutes estimées</div>
-      <div><b>${p.ex.length-2}</b>exercices</div>
-      <div><b>${weekCount()}/3</b>faites cette semaine</div>
-      <div><b>${lvl}</b>niveau de difficulté</div>
-    </div>
-  </div>
-  <button class="cta" data-start="${idx}">Commencer la séance ${p.id}</button>
-  <div class="section">
-    <div class="group-h">Au programme, séance ${p.id}</div>
-    ${p.ex.map(e=>`
-      <div class="pl${e.load==="none"?" soft":""}">
-        <span class="pn">${esc(e.n)}</span>
-        <span class="pp">${paramsOf(p.id,e)}</span>
-      </div>`).join("")}
-    <div class="group-h">Les trois séances</div>
-    ${PROGRAM.map((q,i)=>`
-      <button class="row ${i===idx?"next":""}" data-start="${i}">
-        <span class="tag">${q.id}</span>
-        <span class="rt"><strong>${esc(q.name)}</strong><span>${q.ex.slice(1,-1).map(e=>esc(e.n)).join(" · ")}</span></span>
-        <span class="go">${estimate(q)} min</span>
-      </button>`).join("")}
-    <div class="group-h">Historique</div>
-    ${h.length?h.slice(0,12).map(s=>`
-      <div class="swipe">
-        <button class="swipe-del" data-delh="${s.d}">Supprimer</button>
-        <button class="hist" data-bilan="${s.d}">
-          <span class="d">${jour(s.d)}</span>
-          <span class="n">${s.id} · ${esc(s.name)}</span>
-          ${s.lvl?`<i class="lvl">niv. ${s.lvl}</i>`:""}
-          <span class="v">${s.mins} min · ${s.vol.toLocaleString("fr-FR")} kg</span>
-        </button>
-      </div>`).join("")+
-      `<div class="empty" style="padding:14px 0 0">Touche une ligne pour revoir le détail de la séance, balaie-la vers la gauche pour la supprimer.</div>`:
-      `<div class="empty">Rien d'enregistré pour l'instant. Finis une séance et elle apparaîtra ici, avec sa durée et le volume soulevé.</div>`}
-    ${h.length?`<div class="empty" style="padding-top:16px">Total : ${h.length} séance${h.length>1?"s":""} · ${h.reduce((a,b)=>a+b.mins,0)} minutes.</div>`:""}
-  </div>`;
+  ${listeExos(p,leger,3)}
+  <button class="ligne" data-seance="${idx}"><span style="color:var(--signal);font-weight:600">Voir les ${vrais(p).length} exercices</span></button>
+  ${nav("accueil")}`;
+}
+
+/* Le lendemain d'une séance, l'accueil propose de souffler. Il ne l'impose pas :
+   la suivante reste à un toucher. */
+function renderRepos(der,idx,ecart){
+  const p=SEANCES[idx], leger=legerParDefaut();
+  view.innerHTML=`
+  <p class="date">${jourLong(Date.now())}</p>
+  <h1 class="grand">${ecart?"Repos":"C'est fait pour aujourd'hui"}</h1>
+  <p class="sous">${esc(appel(der.id))} faite ${ecart?"hier":"aujourd'hui"}. ${ecart?"Les muscles se refont entre deux séances.":"La suite peut attendre après-demain."}</p>
+  <div class="group-h">${titreMois()}</div>
+  ${mois()}
+  <div class="group-h">La prochaine : ${esc(appel(p.id,p.name)).replace("Séance","séance")}</div>
+  ${listeExos(varianteDe(p,preparer(p,{leger})),leger,3)}
+  <button class="second" style="margin-top:16px" data-seance="${idx}">Voir la prochaine séance</button>
+  <button class="lien" data-court="${idx}" style="margin-top:4px">${ic("chrono")}J'ai quand même 15 minutes</button>
+  ${nav("accueil")}`;
+}
+
+/* Le mois, avec les jours où l'on est venu. Aucune série à ne pas casser, aucun
+   jour marqué comme manqué : on compte ce qui est fait. */
+function seancesDuMois(){
+  const n=new Date();
+  return DATA.history.filter(h=>{ const d=new Date(h.d); return d.getMonth()===n.getMonth()&&d.getFullYear()===n.getFullYear(); });
+}
+function titreMois(){
+  const m=new Date().toLocaleDateString("fr-FR",{month:"long"}), n=seancesDuMois().length;
+  return m[0].toUpperCase()+m.slice(1)+", "+(n?pl(n,"séance"):"aucune séance pour l'instant");
+}
+function mois(){
+  const n=new Date(), jours=new Set(seancesDuMois().map(h=>new Date(h.d).getDate()));
+  const vide=(new Date(n.getFullYear(),n.getMonth(),1).getDay()+6)%7, fin=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();
+  let o="<span></span>".repeat(vide);
+  for(let d=1;d<=fin;d++) o+=`<span class="${jours.has(d)?"on":d===n.getDate()?"auj":""}">${d}</span>`;
+  return `<div class="mois" role="img" aria-label="Jours avec séance ce mois-ci : ${[...jours].sort((a,b)=>a-b).join(", ")||"aucun"}">${o}</div>`;
+}
+
+function renderProgramme(){
+  const idx=prochaine(), reprise=SEANCES[idx].corps;
+  view.innerHTML=`
+  <h1 class="page">Programme</h1>
+  <p class="sous">Trois séances, l'une après l'autre. Après C, on repart à A.</p>
+  <div style="display:flex;flex-direction:column;margin-top:16px">
+  ${SEANCES.map((q,i)=>q.corps&&!reprise?"":`<button class="ligne gr"${q.corps?' style="order:-1"':""} data-seance="${i}">
+    <b>${esc(appel(q.id,q.name))}</b><span class="dr">${i===idx?`<strong style="color:var(--signal)">La prochaine</strong>`:estimate(q)+" min"}</span>
+    <span class="so">${vrais(q).map(e=>esc(e.n)).join(", ")}</span></button>`).join("")}</div>
+  <div class="fin-liste empty">Touche une séance pour la voir en détail ou la commencer. Touche un exercice pour revoir son geste.</div>
+  ${nav("programme")}`;
+}
+
+function renderSeance(){
+  const i=ecran.i, base=SEANCES[i], leger=base.corps||(ecran.leger!=null?ecran.leger:legerParDefaut());
+  const p=varianteDe(base,preparer(base,{leger})), prec=lastOf(p.id);
+  view.innerHTML=`${retour("programme","Programme")}
+  <h1>${esc(appel(p.id,p.name))}</h1>
+  <p class="sous">${leger?"Version légère, environ":"Environ"} ${estimate(p)} minutes${leger?"":", niveau "+levelOf(p.id)}</p>
+  <p class="texte">${esc(p.focus)}</p>
+  ${prec?`<p class="empty">Faite pour la dernière fois le ${jour(prec.d)}.</p>`:""}
+  <div class="trois" style="grid-template-columns:1fr 1fr;margin:14px 0 18px${p.corps?";display:none":""}">
+    <button data-allure="0" aria-pressed="${!leger}">Mes charges</button><button data-allure="1" aria-pressed="${leger}">Plus léger</button></div>
+  ${listeExos(p,leger)}
+  <p class="fin-liste empty">${p.corps?"Échauffement au début, compris":"Échauffement au début et étirements à la fin, compris"} dans la durée.</p>
+  <div class="foot"><button class="solid" data-start="${i}" data-leger="${leger?1:0}">Commencer</button></div>`;
+}
+
+/* Quinze minutes : trois exercices choisis d'avance, pour ne rien avoir à
+   décider, et chacun peut se changer d'un toucher. */
+function renderCourt(){
+  const i=ecran.i, base=SEANCES[i], leger=legerParDefaut();
+  if(!ecran.noms) ecran.noms=base.court.slice();
+  const p=varianteDe(base,preparer(base,{leger,court:true,noms:ecran.noms}));
+  view.innerHTML=`${retour("accueil","Retour")}
+  <h1 class="grand">15 minutes</h1>
+  <p class="sous" style="margin-bottom:18px">Trois exercices, échauffement compris. Ça compte comme une vraie séance.</p>
+  ${vrais(p).map((e,k)=>`<div class="ligne gr"><b>${esc(e.n)}</b><button class="ch" data-change="${k}" aria-label="Changer ${esc(e.n)}">Changer</button>
+    <span class="so">${paramsOf(p.id,e,leger)}</span></div>`).join("")}
+  <div class="fin-liste" style="padding-top:16px"><b style="font-weight:650">Pas envie d'aller au bout ?</b>
+    <p class="empty" style="padding:4px 0">Fais le premier exercice et arrête-toi là. Ce sera enregistré quand même.</p></div>
+  <div class="foot"><button class="solid" data-start="${i}" data-leger="${leger?1:0}" data-noms="1">Commencer</button></div>`;
+}
+
+const consignes=e=>`
+  <div class="group-h">Comment faire</div>
+  <ol class="etapes">${e.faire.map(c=>`<li>${esc(c)}</li>`).join("")}</ol>
+  <div class="group-h" style="margin-top:14px">Points d'attention</div>
+  <ul class="cues">${e.cues.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>
+  ${e.stop?`<p class="stop">${esc(e.stop)}</p>`:""}`;
+const muscles=e=>`<p class="legende"><i aria-hidden="true"></i>${e.load==="none"&&e.geste!=="echauffement"?"Étire":"Travaille"} : ${esc(e.mus)}${e.mus2?`. Aident : ${esc(e.mus2)}`:""}.</p>`;
+
+function renderFiche(){
+  const e=(S&&S.p.ex.find(x=>x.n===ecran.n))||exerciceParNom(ecran.n);
+  if(!e){ ecran={k:"accueil"}; return renderHome(); }
+  const der=DATA.history.map(h=>({h,s:(h.log||[]).filter(l=>l.n===e.n)})).filter(x=>x.s.length).slice(0,4);
+  view.innerHTML=`
+  <div class="haut"><span></span><button class="lien" id="ferme-fiche">Fermer</button></div>
+  <h1>${esc(e.n)}</h1>
+  <div style="margin-top:14px">${figureDe(e)}</div>${muscles(e)}
+  ${consignes(e)}
+  ${der.length?`<div class="group-h">Tes dernières fois</div>${der.map(({h,s})=>`<div class="ligne"><span class="dr" style="text-align:left">${jour(h.d)}${h.leger?", reprise":""}</span><span class="dr"><strong>${detailSeries(s)}</strong></span></div>`).join("")}`:""}
+  <a class="video" href="${esc(videoDe(e.n))}" target="_blank" rel="noopener noreferrer" style="margin-top:8px">Chercher une vidéo</a>`;
+}
+/* « 10, 10, 9 à 30 kg », ou charge par charge si elle a changé en route. */
+function detailSeries(s){
+  if(s[0].t==="time"||(s[0].t==null&&s[0].d!=null)) return s.map(l=>(l.d||0)+" s").join(", ");
+  const w=[...new Set(s.map(l=>l.w||0))];
+  if(w.length>1) return s.map(l=>(l.r||0)+" × "+fmt(l.w||0)).join(", ")+" kg";
+  return s.map(l=>l.r||0).join(", ")+(w[0]?" à "+fmt(w[0])+" kg":"");
 }
 
 /* Le pas dépend de l'inventaire : sans l'afficher, on ignore avant d'appuyer si
    la charge montera de 2,5 ou de 5 kg. */
 function pasDe(e,w){
   const list=listeDe(e), i=nearest(list,w);
-  const h=list[i+1]!=null?Math.round((list[i+1]-list[i])*10)/10:null;
-  return h!=null?`pas de ${fmt(h)} kg`:"maximum de l'inventaire";
+  return list[i+1]!=null?`cran suivant : ${fmt(list[i+1])} kg`:"maximum de ton matériel";
+}
+
+/* Réglages de la série : redessinés seuls quand on y touche, pour que
+   l'animation du geste ne reparte pas à zéro à chaque appui. */
+function reglagesSerie(){
+  const e=curEx(), i=S.i, w=S.w[i];
+  if(e.type==="time") return `<div class="pas" style="grid-template-columns:1fr"><div><div class="v">${mmss(S.dur[i])}</div>
+      <div class="q">${e.side||e.n==="Gainage latéral"?"en tout, la moitié par côté":e.load==="none"?"en tout, à ton rythme":"à tenir"}</div></div></div>`;
+  const charge=e.load==="bar"||e.load==="db";
+  const reps=`<div class="pas"><button data-r="-1" aria-label="Une répétition de moins">−</button>
+      <div><div class="v">${S.reps[i]}</div><div class="q">répétitions${e.side?" par côté":""}${S.reps[i]!==S.plan[i].r?`, objectif ${S.plan[i].r}`:""}</div></div>
+      <button data-r="1" aria-label="Une répétition de plus">+</button></div>`;
+  if(!charge) return reps+(e.load==="band"?`<p class="empty">Élastique : raccourcis la prise pour durcir.</p>`:"");
+  return `${chargeSVG(e,w)}<div class="compo">${esc(compo(e,w)[0].toUpperCase()+compo(e,w).slice(1))}</div>${reps}
+    <div class="pas"><button data-w="-1" aria-label="Charge inférieure">−</button>
+      <div><div class="v">${fmt(w)} <small>kg</small></div><div class="q">${e.load==="db"?(e.uni?"un seul haltère, ":"par haltère, "):""}${pasDe(e,w)}</div></div>
+      <button data-w="1" aria-label="Charge supérieure">+</button></div>`;
 }
 
 function renderSession(){
-  const p=S.p, e=curEx(), i=S.i, repos=enRecup();
-  const isTime=e.type==="time";
-  const hasLoad=e.load==="bar"||e.load==="db";
-  const gear=e.uni&&e.load==="db" ? "Un haltère"
-    : {bar:"Barre olympique",db:"Haltères",band:"Élastique",bw:"Poids du corps",none:"Tapis"}[e.load];
-
-  let dials="";
-  if(hasLoad){
-    const w=S.w[i];
-    const compo=hintDe(e)[w]||"";
-    const hint = e.load==="bar" ? compo
-      : (e.uni?"un seul haltère, barre comprise":"par haltère, les deux pareils")
-        + (compo&&compo!=="haltère seul"?" · "+compo:"");
-    dials=`<div class="dials">
-      <div class="dial">
-        <div class="dl">Charge</div><div class="dv">${fmt(w)} kg</div><div class="dh">${hint}</div>
-        <div class="pm"><button data-w="-1">−</button><button data-w="1">+</button></div>
-        <div class="dh" style="margin-top:6px">${pasDe(e,w)}</div>
-      </div>
-      <div class="dial">
-        <div class="dl">Répétitions${e.side?" par côté":""}</div><div class="dv">${S.reps[i]}</div><div class="dh">objectif ${getR(p.id,e)}</div>
-        <div class="pm"><button data-r="-1">−</button><button data-r="1">+</button></div>
-        <div class="dh" style="margin-top:6px">pas de 1</div>
-      </div>
-    </div>`;
-  } else if(e.type==="reps"){
-    dials=`<div class="dials"><div class="dial">
-      <div class="dl">Répétitions${e.side?" par côté":""}</div><div class="dv">${S.reps[i]}</div><div class="dh">objectif ${getR(p.id,e)}</div>
-      <div class="pm"><button data-r="-1">−</button><button data-r="1">+</button></div></div></div>`;
-  }
-
+  const p=S.p, e=curEx(), i=S.i, temps=e.type==="time", mou=e.load==="none";
   view.innerHTML=`
-  <div class="prog">${p.ex.map((_,k)=>`<i class="${k<i?"done":k===i?"now":""}"></i>`).join("")}</div>
-  <div class="exhead"><span class="idx">Séance ${p.id} · niveau ${levelOf(p.id)} · exercice ${i+1} sur ${p.ex.length}</span>
-    <button class="idx" id="quit" style="text-decoration:underline;text-underline-offset:3px">Arrêter</button></div>
-  <div class="ex">
-    <h2>${esc(e.n)}</h2>
-    <div class="gear">${gear}${isTime?` · ${Math.round(getD(p.id,e)/60*10)/10} min`:` · ${e.sets} série${e.sets>1?"s":""} de ${getR(p.id,e)}${e.side?" par côté":""}`}</div>
-    <div class="sets">
-      ${Array.from({length:e.sets},(_,k)=>`<i class="${k<S.set-1?"done":k===S.set-1?"now":""}"></i>`).join("")}
-      <em>${e.sets>1?`série ${S.set} sur ${e.sets}`:""}</em>
-    </div>
-    ${figureDe(e.n)}
-    <ul class="cues">${e.cues.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>
-    <a class="video" href="${esc(videoDe(e.n))}" target="_blank" rel="noopener noreferrer">Voir une vidéo de l'exercice</a>
-    ${dials}
-  </div>
+  <div class="haut"><span>${mou?(i?"Pour finir":"Pour commencer"):`Exercice ${vrais(p).indexOf(e)+1} sur ${vrais(p).length}`}</span><button class="lien" id="opt">Options</button></div>
+  <h1>${esc(e.n)}</h1>
+  <div class="sets">${e.sets>1?`Série ${S.set} sur ${e.sets}<span aria-hidden="true">${Array.from({length:e.sets},(_,k)=>`<i class="${k<S.set-1?"done":k===S.set-1?"now":""}"></i>`).join("")}</span>`:""}</div>
+  ${estDuo(p,i)&&S.set<=p.ex[i+1].sets?`<p class="empty" style="padding:0 0 6px">Puis ${esc(p.ex[i+1].n)}, sans pause.</p>`:i&&estDuo(p,i-1)?`<p class="empty" style="padding:0 0 6px">En alternance avec ${esc(p.ex[i-1].n)}.</p>`:""}
+  ${figureDe(e,"serie")}
+  <div id="reglages-serie" style="margin-top:10px">${reglagesSerie()}</div>
+  <div class="fin-liste" style="padding-top:10px">${muscles(e)}</div>
+  ${consignes(e)}
+  <a class="video" href="${esc(videoDe(e.n))}" target="_blank" rel="noopener noreferrer">Chercher une vidéo</a>
   <div class="foot">
-    ${isTime
-      ? (()=>{ const d=getD(p.id,e);
-          return `<button class="solid blue" id="go" ${repos?"disabled":""}>Démarrer · ${Math.floor(d/60)>0?Math.floor(d/60)+" min":""}${d%60?(Math.floor(d/60)?" ":"")+(d%60)+" s":""}</button>`; })()
-      : `<button class="solid" id="go" ${repos?"disabled":""}>Série validée</button>`}
-    <div class="under">
-      <button id="prev" ${i===0&&S.set===1?"style='visibility:hidden'":""}>Revenir</button>
-      <button id="soft">${repos?"C'était trop dur":"Trop dur"}</button>
-      <button id="hard">Trop facile</button>
-      <button id="skip">Passer</button>
-    </div>
+    <button class="solid" id="go">${temps?`Démarrer, ${duree(S.dur[i])}`:"Série faite"}</button>
+    ${mou?"":`<div class="deux"><button class="lien" data-fiche="${esc(e.n)}">${ic("geste")}Voir le geste</button>
+      <button class="lien" id="soft">${ic("allege")}Trop dur</button></div>`}
   </div>`;
 }
+
+/* Tout ce qui ne sert pas à chaque série. Accessible pendant la récupération
+   aussi : corriger, passer ou arrêter ne doit jamais attendre la fin d'un
+   décompte. */
+function ouvrirOptions(){
+  if(!S) return;
+  const repos=enRecup(), e=S.p.ex[exConcerne()], mou=curEx().load==="none";
+  options.innerHTML=`<div>
+    <div class="haut"><span style="font-size:20px;font-weight:650;color:var(--ink)">${esc(appel(S.p.id))}</span><button class="lien" id="opt-ferme">Fermer</button></div>
+    ${S.i||S.set>1?`<button class="ligne" id="prev"><b>Revenir à la série précédente</b><span class="so">Elle sera à refaire.</span></button>`:""}
+    ${e.load==="none"?"":`<button class="ligne" id="soft-opt"><b>${repos?"C'était trop dur":"C'est trop dur"}</b><span class="so">Allège ${esc(e.n)}${S.v&&S.v.leger?", pour cette séance.":", dès maintenant et pour les prochaines fois."}</span></button>`}
+    <button class="ligne" id="hard"><b>C'est trop facile</b><span class="so">${S.p.corps?"Une répétition de plus, pour cette séance.":S.v&&S.v.leger?"Reprend tes charges d'avant pour la suite de la séance.":"Monte la séance d'un cran."}</span></button>
+    <button class="ligne" id="skip"><b>${mou?"Passer cette étape":"Passer "+esc(curEx().n)}</b></button>
+    <button class="ligne hot" id="quit"><b>Arrêter la séance</b><span class="so">Tu pourras enregistrer ce qui est fait.</span></button></div>`;
+  options.classList.remove("hidden"); view.inert=sheet.inert=true; el("opt-ferme").focus();
+}
+function fermerOptions(){ options.classList.add("hidden"); options.innerHTML=""; sheet.inert=false; view.inert=!sheet.classList.contains("hidden"); }
 
 /* =========================================================
    Suivi corporel : trois petits graphiques plutôt qu'un seul.
@@ -1835,14 +2050,13 @@ function renderSession(){
    échelle, et l'axe du temps est partagé. Un seul tracé par cadre : le titre
    suffit à l'identifier, pas besoin de légende.
    ========================================================= */
-/* Teintes revalidées sur le fond sombre : la palette d'origine, réglée pour le
-   fond clair, y tombait à 2,4:1 de contraste. Celle-ci passe les six contrôles
-   — bande de clarté, chroma, séparation daltonismes (ΔE 8,3 au pire), contraste
-   — sur la surface #171A1F. Ne pas la changer sans revalider. */
+/* Teintes validées sur le fond clair #EFF2F1 : clarté, chroma, séparation pour
+   les daltonismes (ΔE 18,9 au pire), vision normale (21,4), contraste au-dessus
+   de 3:1. Ne pas les changer sans revalider. */
 const SERIES=[
-  {k:"kg",     nom:"Poids",            court:"Poids",   u:"kg", c:"#4A90E2"},
-  {k:"muscle", nom:"Masse musculaire", court:"Muscle",  u:"kg", c:"#BE7F28"},
-  {k:"fat",    nom:"Masse grasse",     court:"Graisse", u:"kg", c:"#B75FAF"}
+  {k:"kg",     nom:"Poids",            court:"Poids",   u:"kg", c:"#2A6FC4"},
+  {k:"muscle", nom:"Masse musculaire", court:"Muscle",  u:"kg", c:"#A8620F"},
+  {k:"fat",    nom:"Masse grasse",     court:"Graisse", u:"kg", c:"#A2409A"}
 ];
 const kilo=v=>fmt(Number(v).toFixed(1));
 const tonnes=v=>fmt((v/1000).toFixed(1))+" t";
@@ -1986,7 +2200,7 @@ function courbes(mes,seances){
   const sem=parSemaine(sc,t0,t1);
   const volMax=Math.max(...sem.map(w=>w.vol),1);
   const larg=Math.min(26,Math.max(1.5,(CH.x1-CH.x0)/Math.max(1,sem.length)-2));
-  out+=`<text class="titre" x="0" y="${top+12}">Entraînement <tspan fill="var(--steel)">par semaine</tspan></text>`;
+  out+=`<text class="titre" x="0" y="${top+12}">Entraînement par semaine</text>`;
   if(!sc.length){
     out+=`<text class="ech" x="${CH.x0}" y="${(hi+lo)/2}">aucune séance enregistrée pour l'instant</text>`;
   } else {
@@ -2010,74 +2224,86 @@ function courbes(mes,seances){
             data-t0="${t0}" data-t1="${t1}">${out}</svg>`;
 }
 
+/* Ce qui a vraiment monté : la première charge connue de la fenêtre contre la
+   dernière. Les séances de reprise n'y entrent pas, elles sont légères exprès. */
+function gains(){
+  const depuis=Date.now()-120*86400000, vu={};
+  DATA.history.filter(h=>h.d>=depuis&&!h.leger).slice().reverse().forEach(h=>(h.log||[]).forEach(l=>{
+    if(!l.n||l.load==="none"||l.t==="time") return;
+    const charge=l.load==="bar"||l.load==="db"||(l.load==null&&l.w>0), v=charge?l.w:l.r;
+    if(!(v>0)) return;
+    const g=vu[l.n]=vu[l.n]||{n:l.n,charge,s:{}};
+    g.s[h.d]=Math.max(g.s[h.d]||0,v);
+  }));
+  return Object.values(vu).map(g=>{ const d=Object.keys(g.s).map(Number).sort((a,b)=>a-b);
+      return {n:g.n, u:g.charge?"kg":"répétitions", a:g.s[d[0]], b:g.s[d[d.length-1]]}; })
+    .filter(g=>g.b>g.a).sort((x,y)=>y.b/y.a-x.b/x.a);
+}
+
 function renderBody(){
   const mes=mesuresRetenues().sort((a,b)=>b.d-a.d);
-  const ignorees=(DATA.body||[]).length-mes.length;
   const b0=borneBasse();
   const vues=surPlage(mes,b0), seances=surPlage(DATA.history,b0);
-  const der=mes[0];
+  const h=DATA.history, sept=h.filter(x=>Date.now()-x.d<7*86400000).length;
+  const g=gains(), pesees=mes.filter(m=>m.kg!=null);
+  /* Moyenne de la semaine de la dernière pesée : un poids isolé bouge d'un kilo
+     pour rien. */
+  const sem=pesees.filter(m=>pesees[0].d-m.d<7*86400000);
+  const moy=sem.length?sem.reduce((a,m)=>a+m.kg,0)/sem.length:null;
   /* tendance() refuse de comparer avec une pesée bien plus ancienne que la
      fenêtre demandée : mieux vaut ne rien dire qu'annoncer « en 30 jours » un
      écart qui porte en réalité sur un an. */
   const t30=tendance(30);
-  const ecart = t30&&t30.kg!=null ? ` · ${signe(t30.kg)} kg en ${t30.j} jours` : "";
   view.innerHTML=`
-  <div class="top page" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-    <div><h1>Suivi</h1><div class="sub" id="b-sub">${der?`${der.kg!=null?kilo(der.kg)+" kg":"—"}${ecart}`:"Rien d'importé pour l'instant"}</div></div>
-    <button id="b-import" class="sub" style="text-decoration:underline;text-underline-offset:3px;flex:none">Importer</button>
-  </div>
-  <div class="section">
-    <div class="group-h">Composition corporelle</div>
-    ${mes.length>1?`<div class="plages">${PLAGES.map(([j,nom])=>
-        `<button data-plage="${j}" class="${j===plage?"actif":""}">${nom}</button>`).join("")}</div>`:""}
-    ${vues.length>1?courbes(vues,seances):mes.length>1?`<div class="empty">Moins de deux mesures sur cette plage. Élargis-la.</div>`:`
-      <div class="empty">Importe l'export de ta balance pour voir ton poids, ta masse grasse et ta masse musculaire évoluer ici.
+  <h1 class="page">Suivi</h1>
+  <p class="sous">${sept?`${pl(sept,"séance")} ces 7 derniers jours.`:"Pas de séance ces 7 derniers jours."}</p>
+  <div class="group-h">${titreMois()}</div>
+  ${mois()}
+  <div class="group-h">Ce qui progresse</div>
+  ${g.length?g.slice(0,4).map(x=>`<button class="ligne" data-fiche="${esc(x.n)}"><b>${esc(x.n)}</b><span class="dr">${fmt(x.a)} puis <strong>${fmt(x.b)} ${x.u}</strong></span></button>`).join("")
+    +`<p class="fin-liste empty">Sur les quatre derniers mois, hors séances de reprise.</p>`
+    :`<p class="empty">Tes progrès s'afficheront ici dès qu'une charge ou un nombre de répétitions aura monté.</p>`}
 
-      Sur le site de Withings, compte → télécharger mes données ; le fichier <code>weight.csv</code> de l'archive est celui à importer. Les exports d'autres balances passent aussi, tant que le fichier a une colonne de date et une de poids.</div>`}
-    <div class="group-h">Balance connectée</div>
-    ${DATA.sync&&DATA.sync.url?`
-      <div class="empty" style="padding:0 0 12px">Une fois connectée, l'app relève les nouvelles pesées toute seule à l'ouverture de cet écran. C'est le serveur qui détient l'autorisation ; l'app ne voit jamais tes identifiants Withings.</div>
-      <div class="gline" style="gap:12px;border:0">
-        ${DATA.balanceLiee
-          ? `<button class="add" id="w-relever" style="flex:1">Relever maintenant</button>`
-          : `<button class="add" id="w-lier" style="flex:1">Connecter Withings</button>`}
-      </div>
-      <div class="empty" style="padding:8px 0 0">${DATA.balanceLiee?"Balance connectée. ":""}${DATA.balanceAt?"Dernier relevé : "+new Date(DATA.balanceAt).toLocaleString("fr-FR"):"Jamais relevé."}${DATA.balanceLiee?` <button id="w-oublier" style="color:var(--steel);text-decoration:underline;text-underline-offset:3px;font-size:13px;padding:8px 4px">Oublier la liaison</button>`:""}</div>`
-    :`<div class="empty" style="padding:0 0 12px">Il faut d'abord la sauvegarde en ligne, dans l'écran Matériel : c'est le serveur qui détient l'autorisation Withings, parce qu'un secret ne peut pas vivre dans une app publiée.</div>`}
+  <div class="group-h">Ton poids</div>
+  ${moy!=null?`<div class="poids"><b>${kilo(moy)} kg</b><span>${Date.now()-pesees[0].d<10*86400000?"moyenne sur 7 jours":"pesée du "+jour(pesees[0].d)}</span></div>
+    <p class="texte" style="margin-top:4px">${t30&&t30.kg!=null?(t30.kg?`${kilo(Math.abs(t30.kg))} kg de ${t30.kg<0?"moins":"plus"} en ${t30.j} jours.`:`Stable depuis ${t30.j} jours.`):`Dernière pesée le ${jour(pesees[0].d)}.`}</p>`:""}
+  ${mes.length>1?`<div class="plages">${PLAGES.map(([j,nom])=>`<button data-plage="${j}" aria-pressed="${j===plage}" class="${j===plage?"actif":""}">${nom}</button>`).join("")}</div>`:""}
+  ${vues.length>1?`<p class="empty" id="b-sub" style="padding-bottom:0">Glisse le doigt sur les courbes pour lire une date.</p>`+courbes(vues,seances)
+    :mes.length>1?`<p class="empty">Moins de deux mesures sur cette plage. Élargis-la.</p>`
+    :`<p class="empty">Connecte ta balance ou importe son fichier pour voir ton poids évoluer ici.</p><button class="second" data-nav="balance">Régler la balance</button>`}
 
-    ${vues.length?(()=>{
-      const per=periodes(vues,seances).filter(p=>p.n||p.dkg!=null);
-      const utiles=per.filter(p=>p.n&&(p.dkg!=null||p.dmuscle!=null));
-      return `
-    <div class="group-h">Entraînement et mesures</div>
-    ${utiles.length<2?`<div class="empty" style="padding:0 0 12px">Il faut deux périodes de quatre semaines comportant à la fois des séances et des pesées pour que la mise en regard ait un sens. ${utiles.length?"Une seule pour l'instant.":"Aucune pour l'instant."} Continue, ça se remplit tout seul.</div>`:""}
-    ${per.length?`<table class="tab"><thead><tr>
-      <th>Période</th><th>Séances</th><th>Volume</th>${SERIES.map(se=>`<th><span class="pastille" style="background:${se.c}"></span>Δ</th>`).join("")}
-    </tr></thead><tbody>
-      ${per.slice(0,6).map(p=>`<tr>
-        <td>${jour(p.a)}</td><td>${p.n||"—"}</td><td>${p.vol?tonnes(p.vol):"—"}</td>
-        ${SERIES.map(se=>`<td>${p["d"+se.k]!=null?signe(p["d"+se.k]):"—"}</td>`).join("")}
-      </tr>`).join("")}
+  ${vues.length?`<details><summary>Toutes les pesées</summary>
+    <table class="tab"><thead><tr><th>Date</th>${SERIES.map(se=>`<th><span class="pastille" style="background:${se.c}"></span>${se.court}</th>`).join("")}</tr></thead><tbody>
+      ${vues.slice(0,14).map(m=>`<tr><td>${jour(m.d)}</td>${SERIES.map(se=>`<td>${m[se.k]!=null?kilo(m[se.k]):"-"}</td>`).join("")}</tr>`).join("")}
     </tbody></table>
-    <div class="empty" style="padding-top:14px">Ce tableau met côte à côte ce que tu as fait et ce que la balance a mesuré pendant le même temps. Il ne prouve pas de lien de cause à effet : sur ces échelles, ce que tu manges et ce que tu dors pèsent plus lourd que la salle, et la composition corporelle répond en mois, pas en semaines.</div>`:""}
-    <div class="group-h">Toutes les pesées</div>`;})():""}
-    ${vues.length?`
-    <table class="tab"><thead><tr>
-      <th>Date</th>${SERIES.map(se=>`<th><span class="pastille" style="background:${se.c}"></span>${se.court}</th>`).join("")}
-    </tr></thead><tbody>
-      ${vues.slice(0,14).map(m=>`<tr><td>${jour(m.d)}</td>${SERIES.map(se=>`<td>${m[se.k]!=null?kilo(m[se.k]):"—"}</td>`).join("")}</tr>`).join("")}
-    </tbody></table>
-    <div class="group-h">Début du suivi</div>
-    <div class="gline">
-      <label>Ignorer les mesures d'avant</label>
-      <input type="date" id="b-depuis" value="${DATA.bodyFrom?new Date(DATA.bodyFrom).toISOString().slice(0,10):""}" style="width:150px;text-align:left">
-    </div>
-    <div class="empty" style="padding:4px 0 0">${ignorees?`${ignorees} mesure${ignorees>1?"s":""} ignorée${ignorees>1?"s":""}, conservée${ignorees>1?"s":""} mais écartée${ignorees>1?"s":""} de tous les calculs. Vide le champ pour les reprendre.`:"À régler si ta balance a changé de mode ou de profil : ce qui précède cette date n'est pas comparable, et fausserait les écarts."}</div>
-    <div class="empty" style="padding-top:14px">${vues.length} mesure${vues.length>1?"s":""} sur la plage${vues.length<mes.length?`, ${mes.length} en mémoire`:""}${vues.length>14?", les 14 dernières ci-dessus":""}, une par jour — la première, celle du matin. Elles partent chiffrées avec le reste si la sauvegarde en ligne est active.</div>`:""}
-    ${blocProgression()}
-  </div>
-  <input type="file" id="b-file" accept=".csv,text/csv,text/plain" style="display:none">
-  <div class="foot"><button class="solid" id="home">Retour à l'accueil</button></div>`;
+    <p class="empty">${pl(vues.length,"mesure")} sur la plage${vues.length<mes.length?`, ${mes.length} en mémoire`:""}${vues.length>14?", les 14 dernières ci-dessus":""}. Une par jour, la première, celle du matin. Graisse et muscle sont des estimations de la balance.</p></details>`:""}
+  ${blocPeriodes(vues,seances)}
+  <details><summary>Progression par exercice</summary>${blocProgression()}</details>
+
+  <div class="group-h">Séances faites</div>
+  ${h.length?h.slice(0,ecran.tout?h.length:8).map(s=>`
+    <div class="swipe">
+      <button class="swipe-del" data-delh="${s.d}" tabindex="-1">Supprimer</button>
+      <button class="ligne hist" data-bilan="${s.d}"><b>${esc(appel(s.id,s.name))}</b><span class="dr">${jour(s.d)}</span>
+        <span class="so">${s.mins} min, ${s.vol.toLocaleString("fr-FR")} kg${s.leger&&s.id!=="R"?", reprise":""}${s.court?", 15 minutes":""}${s.lvl?`, niveau ${s.lvl}`:""}</span></button>
+    </div>`).join("")
+    +(h.length>8&&!ecran.tout?`<button class="ligne" id="tout"><span style="color:var(--signal);font-weight:600">Voir les ${h.length} séances</span></button>`:"")
+    +`<p class="fin-liste empty">En tout : ${pl(h.length,"séance")}, ${h.reduce((a,b)=>a+b.mins,0)} minutes. Touche une ligne pour revoir le détail ou la supprimer.</p>`
+    :`<p class="empty">Rien d'enregistré pour l'instant. Finis une séance et elle apparaîtra ici.</p>`}
+  ${nav("suivi")}`;
+}
+
+function blocPeriodes(vues,seances){
+  if(!vues.length) return "";
+  const per=periodes(vues,seances).filter(p=>p.n||p.dkg!=null);
+  const utiles=per.filter(p=>p.n&&(p.dkg!=null||p.dmuscle!=null));
+  return `<details><summary>Entraînement et mesures</summary>
+    ${utiles.length<2?`<p class="empty">Il faut deux périodes de quatre semaines avec à la fois des séances et des pesées pour que la comparaison ait un sens. ${utiles.length?"Une seule pour l'instant.":"Aucune pour l'instant."}</p>`:""}
+    ${per.length?`<div class="tab-wrap"><table class="tab"><thead><tr><th>Période</th><th>Séances</th><th>Volume</th>${SERIES.map(se=>`<th><span class="pastille" style="background:${se.c}"></span>${se.court}</th>`).join("")}</tr></thead><tbody>
+      ${per.slice(0,6).map(p=>`<tr><td>${jour(p.a)}</td><td>${p.n||"-"}</td><td>${p.vol?tonnes(p.vol):"-"}</td>
+        ${SERIES.map(se=>`<td>${p["d"+se.k]!=null?signe(p["d"+se.k]):"-"}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>
+    <p class="empty">Ce tableau met côte à côte ce que tu as fait et ce que la balance a mesuré. Il ne prouve pas de lien de cause à effet : ce que tu manges et ce que tu dors pèsent plus lourd, et le corps répond en mois, pas en semaines.</p>`:""}</details>`;
 }
 
 /* La progression se lit d'une séance à l'autre du MÊME type : une table par
@@ -2086,88 +2312,115 @@ function renderBody(){
    points, une ligne donnerait à une variation l'allure d'une tendance. */
 function blocProgression(){
   const pr=progression();
-  if(!pr.length) return `
-    <div class="group-h">Progression par exercice</div>
-    <div class="empty">Rien à comparer pour l'instant. La progression se lit d'une séance à l'autre du même type : il en faut deux. Elle se remplira toute seule.</div>`;
+  if(!pr.length) return `<p class="empty">Rien à comparer pour l'instant. Il faut deux séances complètes du même type.</p>`;
   const corps=DATA.history.map(h=>({d:h.d, v:volumeCorps(h.log,h.d)})).filter(x=>x.v!=null);
-  return `<div class="group-h">Progression par exercice</div>`
-  + pr.map(g=>`
-    <div class="section-h">Séance ${g.id} · ${esc(g.nom)}</div>
+  return pr.map(g=>`
+    <div class="section-h">Séance ${g.id}, ${esc(g.nom.toLowerCase())}</div>
     <div class="tab-wrap"><table class="tab"><thead><tr><th>Exercice</th>
-      ${g.dates.slice().reverse().map(d=>`<th>${jour(d)}</th>`).join("")}<th>Δ</th></tr></thead>
+      ${g.dates.slice().reverse().map(d=>`<th>${jour(d)}</th>`).join("")}<th>Écart</th></tr></thead>
     <tbody>${g.lignes.map(l=>`<tr><td>${esc(l.n)}</td>
-      ${l.cases.slice().reverse().map(c=>`<td>${c?esc(c.txt):"—"}</td>`).join("")}
-      <td>${l.ecart!=null?(l.ecart>0?"+":"")+Math.round(l.ecart*100)+" %":"—"}</td>
+      ${l.cases.slice().reverse().map(c=>`<td>${c?esc(c.txt):"-"}</td>`).join("")}
+      <td>${l.ecart!=null?(l.ecart>0?"+":"")+Math.round(l.ecart*100)+" %":"-"}</td>
     </tr>`).join("")}</tbody></table></div>`).join("")
-  + `<div class="empty" style="padding-top:14px">Δ compare la dernière séance à la précédente du même type, sur un seul nombre à la fois : le volume là où il y a une charge, le total de répétitions au poids du corps, les secondes tenues sur un gainage. Une case vide est un exercice passé ou pas encore enregistré.</div>`
-  + (corps.length?`<div class="empty" style="padding-top:10px">Charge estimée du poids du corps, par séance : ${corps.slice(0,4).map(x=>`${jour(x.d)} ${x.v.toLocaleString("fr-FR")} kg`).join(" · ")}. Estimation, tenue à part des kg de barre et d'haltères.</div>`:"");
+  + `<p class="empty">L'écart compare la dernière séance à la précédente du même type : le volume là où il y a une charge, le total de répétitions au poids du corps, les secondes tenues sur un gainage. Les séances de reprise et de 15 minutes n'y figurent pas.</p>`
+  + (corps.length?`<p class="empty">Poids du corps déplacé, estimé, par séance : ${corps.slice(0,4).map(x=>`${jour(x.d)}, ${x.v.toLocaleString("fr-FR")} kg`).join(" ; ")}. Compté à part de la barre et des haltères.</p>`:"");
+}
+
+const quand=t=>new Date(t).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"});
+function renderReglages(){
+  const g=DATA.gear, sy=DATA.sync&&DATA.sync.url;
+  const l=(k,n,t)=>`<button class="ligne gr" data-nav="${k}"><b>${n}</b><span></span><span class="so">${t}</span></button>`;
+  view.innerHTML=`
+  <h1 class="page" style="padding-bottom:18px">Réglages</h1>
+  ${l("gear","Mon matériel",`Barre de ${fmt(g.bar)} kg, charges de ${fmt(BAR[0])} à ${fmt(BAR[BAR.length-1])} kg. Haltères jusqu'à ${fmt(DB[DB.length-1])} kg chacun.`)}
+  ${l("sauvegarde","Sauvegarde",sy?(DATA.syncedAt?"En ligne et chiffrée, le "+quand(DATA.syncedAt)+".":"En ligne, jamais faite pour l'instant."):"Sur ce téléphone seulement.")}
+  ${l("balance","Balance",DATA.balanceLiee?"Withings connectée"+(DATA.balanceAt?", dernier relevé le "+quand(DATA.balanceAt):"")+".":"Pas connectée. Tu peux aussi importer un fichier.")}
+  <div class="fin-liste"></div>
+  ${nav("reglages")}`;
 }
 
 function renderGear(){
   const g=DATA.gear;
-  view.innerHTML=`
-  <div class="top page"><h1>Matériel</h1><div class="sub">Les charges proposées se recalculent à partir d'ici</div></div>
-  <div class="section">
-    <div class="group-h">Barre olympique</div>
-    <div class="gline"><label>Poids de la barre à vide</label><input type="number" id="g-bar" value="${g.bar}" step="0.5" min="1"><em>kg</em></div>
-    <div class="empty" style="padding:0 0 4px">Développé couché, rowing barre, soulevé de terre, hip thrust, développé militaire.</div>
-    <div class="section-h">Disques de barre, par paire</div>
-    ${g.plates.map((p,i)=>`
-      <div class="gline">
-        <label>${fmt(p.w)} kg</label>
-        <input type="number" class="g-n" data-i="${i}" value="${p.n}" step="1" min="0"><em>paire${p.n>1?"s":""}</em>
-        <button class="del" data-del="${i}">retirer</button>
-      </div>`).join("")}
+  view.innerHTML=`${retour("reglages","Réglages")}
+  <h1>Mon matériel</h1>
+  <p class="sous">Les charges proposées se recalculent à partir d'ici.</p>
+  <div class="group-h">Barre olympique</div>
+  <div class="gline"><label for="g-bar">Poids de la barre à vide</label><input type="number" id="g-bar" value="${g.bar}" step="0.5" min="1"><em>kg</em></div>
+  <div class="section-h">Disques de barre, par paire</div>
+  ${g.plates.map((p,i)=>`
     <div class="gline">
-      <input type="number" id="g-new" placeholder="poids" step="0.5" min="0.5" style="flex:1">
-      <button class="add" id="g-add">Ajouter ce disque</button>
-    </div>
-    <div class="empty" style="padding:12px 0 0">Charges atteignables : ${BAR.map(v=>fmt(v)).join(" · ")} kg.</div>
-
-    <div class="group-h">Haltères</div>
-    <div class="gline"><label>Poids d'un haltère à vide</label><input type="number" id="g-dbbar" value="${fmt(g.dbBar)}" step="0.5" min="0"><em>kg</em></div>
-    <div class="empty" style="padding:0 0 4px">Leur trou est plus petit que celui d'un disque olympique : ces disques-là ne se montent pas sur la barre, et l'inverse non plus. D'où deux inventaires.</div>
-    <div class="section-h">Disques d'haltère, à la pièce</div>
-    ${(g.dbPlates||[]).map((p,i)=>`
-      <div class="gline">
-        <label>${fmt(p.w)} kg</label>
-        <input type="number" class="g-dn" data-j="${i}" value="${p.n}" step="1" min="0"><em>pièce${p.n>1?"s":""}</em>
-        <button class="del" data-deld="${i}">retirer</button>
-      </div>`).join("")}
-    <div class="gline">
-      <input type="number" id="g-dnew" placeholder="poids" step="0.5" min="0.5" style="flex:1">
-      <button class="add" id="g-dadd">Ajouter ce disque</button>
-    </div>
-    <div class="empty" style="padding:12px 0 0">À deux haltères identiques — curl, élévations, développé incliné : ${DB.map(v=>fmt(v)).join(" · ")} kg par haltère.</div>
-    <div class="empty" style="padding:8px 0 0">À un seul haltère — pullover, rowing unilatéral, extension triceps : ${DB_UNI.map(v=>fmt(v)).join(" · ")} kg. Tout le sac part sur la même barre, d'où des charges qui montent deux fois plus haut.</div>
-    <div class="group-h">Sauvegarde</div>
-    <div class="empty" style="padding:0 0 12px">Tes séances vivent dans ce navigateur, sur ce téléphone. Vider les données de navigation les efface. Exporte de temps en temps.</div>
-    <div class="gline" style="gap:12px">
-      <button class="add" id="g-export" style="flex:1">Exporter un fichier</button>
-      <button class="add" id="g-import" style="flex:1;background:var(--concrete-2);color:var(--ink)">Importer</button>
-      <input type="file" id="g-file" accept="application/json" style="display:none">
-    </div>
-    <div class="group-h">Sauvegarde en ligne, chiffrée</div>
-    <div class="empty" style="padding:0 0 12px">À renseigner une fois par appareil. Tes séances sont chiffrées dans ce navigateur avant d'être envoyées : le serveur ne stocke que des octets illisibles. La phrase ne sort jamais d'ici et n'est jamais publiée dans le dépôt. Si tu la perds, la sauvegarde est définitivement perdue.</div>
-    <div class="gline" style="display:block">
-      <label style="display:block;margin-bottom:8px">Adresse du serveur</label>
-      <input type="url" id="s-url" value="${esc((DATA.sync&&DATA.sync.url)||"")}" placeholder="https://seances-sync....workers.dev" style="width:100%;text-align:left">
-    </div>
-    <div class="gline" style="display:block">
-      <label style="display:block;margin-bottom:8px">Phrase de chiffrement</label>
-      <input type="password" id="s-key" value="${esc((DATA.sync&&DATA.sync.key)||"")}" style="width:100%;text-align:left">
-    </div>
-    <div class="gline"><button class="add" id="s-now" style="flex:1">Sauvegarder maintenant</button></div>
-    <div class="empty" style="padding:8px 0 0">${DATA.syncedAt?"Dernière sauvegarde : "+new Date(DATA.syncedAt).toLocaleString("fr-FR"):"Jamais sauvegardé pour l'instant."}</div>
-    <div class="section-h">Jeton à donner au serveur</div>
-    <div class="empty" style="padding:0 0 12px">Le serveur ne connaît pas ta phrase : il reçoit ce jeton, calculé à partir d'elle et impossible à remonter. C'est lui, et lui seul, qu'il faut coller dans <code>npx wrangler secret put SYNC_KEY</code>.</div>
-    <div class="gline" style="display:block">
-      <button class="add" id="s-token" style="width:100%">Afficher le jeton</button>
-      <div id="s-token-out" style="display:none;margin-top:10px;font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace;
-           word-break:break-all;background:var(--surface);padding:12px;border-radius:10px"></div>
-    </div>
+      <label>${fmt(p.w)} kg</label>
+      <input type="number" class="g-n" data-i="${i}" value="${p.n}" step="1" min="0" aria-label="Paires de ${fmt(p.w)} kg"><em>paire${p.n>1?"s":""}</em>
+      <button class="del" data-del="${i}">Retirer</button>
+    </div>`).join("")}
+  <div class="gline">
+    <input type="number" id="g-new" placeholder="kg" step="0.5" min="0.5" aria-label="Poids du nouveau disque de barre">
+    <button class="add" id="g-add">Ajouter ce disque</button>
   </div>
-  <div class="foot"><button class="solid" id="g-save">Enregistrer le matériel</button></div>`;
+  <p class="empty">Charges possibles : ${BAR.map(v=>fmt(v)).join(", ")} kg.</p>
+
+  <div class="group-h">Haltères</div>
+  <div class="gline"><label for="g-dbbar">Poids d'un haltère à vide</label><input type="number" id="g-dbbar" value="${g.dbBar}" step="0.5" min="0"><em>kg</em></div>
+  <p class="empty">Leur trou est plus petit que celui d'un disque de barre : les deux ne se mélangent pas.</p>
+  <div class="section-h">Disques d'haltère, à la pièce</div>
+  ${(g.dbPlates||[]).map((p,i)=>`
+    <div class="gline">
+      <label>${fmt(p.w)} kg</label>
+      <input type="number" class="g-dn" data-j="${i}" value="${p.n}" step="1" min="0" aria-label="Pièces de ${fmt(p.w)} kg"><em>pièce${p.n>1?"s":""}</em>
+      <button class="del" data-deld="${i}">Retirer</button>
+    </div>`).join("")}
+  <div class="gline">
+    <input type="number" id="g-dnew" placeholder="kg" step="0.5" min="0.5" aria-label="Poids du nouveau disque d'haltère">
+    <button class="add" id="g-dadd">Ajouter ce disque</button>
+  </div>
+  <p class="empty">Avec deux haltères pareils : ${DB.map(v=>fmt(v)).join(", ")} kg chacun.</p>
+  <p class="empty">Avec un seul haltère : ${DB_UNI.map(v=>fmt(v)).join(", ")} kg.</p>
+  <div class="foot"><button class="solid" id="g-save">Enregistrer</button></div>`;
+}
+
+function renderSauvegarde(){
+  view.innerHTML=`${retour("reglages","Réglages")}
+  <h1>Sauvegarde</h1>
+  <p class="sous">Tes séances vivent dans ce navigateur, sur ce téléphone. Vider les données de navigation les efface.</p>
+  <div class="group-h">Dans un fichier</div>
+  <div class="gline">
+    <button class="add" id="g-export">Exporter</button>
+    <button class="add" id="g-import">Importer</button>
+    <input type="file" id="g-file" accept="application/json" style="display:none">
+  </div>
+  <p class="empty">Importer ajoute les séances du fichier à celles d'ici. Rien n'est remplacé.</p>
+  <div class="group-h">En ligne, chiffrée</div>
+  <p class="empty">À remplir une fois par appareil. Tout est chiffré ici avant l'envoi : le serveur ne garde que des données illisibles. Si tu perds la phrase, la sauvegarde en ligne est définitivement perdue.</p>
+  <div class="gline bloc"><label for="s-url">Adresse du serveur</label>
+    <input type="url" id="s-url" value="${esc((DATA.sync&&DATA.sync.url)||"")}" placeholder="https://seances-sync....workers.dev"></div>
+  <div class="gline bloc"><label for="s-key">Phrase de chiffrement</label>
+    <input type="password" id="s-key" value="${esc((DATA.sync&&DATA.sync.key)||"")}"></div>
+  <button class="solid" id="s-now" style="margin-top:6px">Sauvegarder maintenant</button>
+  <p class="empty">${DATA.syncedAt?"Dernière sauvegarde : "+new Date(DATA.syncedAt).toLocaleString("fr-FR"):"Jamais sauvegardé pour l'instant."}</p>
+  <details><summary>Jeton à donner au serveur</summary>
+    <p class="empty">Le serveur ne connaît pas ta phrase : il reçoit ce jeton, calculé à partir d'elle et impossible à remonter. C'est lui, et lui seul, qu'il faut coller dans <code>npx wrangler secret put SYNC_KEY</code>.</p>
+    <button class="second" id="s-token">Afficher le jeton</button><div id="s-token-out"></div></details>`;
+}
+
+function renderBalance(){
+  const ignorees=(DATA.body||[]).length-mesuresRetenues().length;
+  view.innerHTML=`${retour("reglages","Réglages")}
+  <h1>Balance</h1>
+  <div class="group-h">Withings</div>
+  ${DATA.sync&&DATA.sync.url?`
+    <p class="empty">Une fois connectée, l'app relève les nouvelles pesées toute seule à l'ouverture du suivi. C'est ton serveur qui détient l'autorisation ; l'app ne voit jamais tes identifiants.</p>
+    ${DATA.balanceLiee?`<button class="second" id="w-relever">Relever maintenant</button>`:`<button class="second" id="w-lier">Connecter Withings</button>`}
+    <p class="empty">${DATA.balanceLiee?"Balance connectée. ":""}${DATA.balanceAt?"Dernier relevé : "+quand(DATA.balanceAt)+".":"Jamais relevé."}</p>
+    ${DATA.balanceLiee?`<button class="lien hot" id="w-oublier">Oublier la liaison</button>`:""}`
+  :`<p class="empty">Il faut d'abord la sauvegarde en ligne : c'est le serveur qui détient l'autorisation Withings, parce qu'un secret ne peut pas vivre dans une app publiée.</p><button class="second" data-nav="sauvegarde">Régler la sauvegarde</button>`}
+  <div class="group-h">Importer un fichier</div>
+  <p class="empty">Sur le site de Withings : compte, puis télécharger mes données. Dans l'archive, c'est <code>weight.csv</code>. Les fichiers d'autres balances passent aussi s'ils ont une colonne de date et une de poids.</p>
+  <button class="second" id="b-import">Choisir un fichier</button>
+  <input type="file" id="b-file" accept=".csv,text/csv,text/plain" style="display:none">
+  <div class="group-h">Début du suivi</div>
+  <div class="gline"><label for="b-depuis">Ignorer les mesures d'avant</label>
+    <input type="date" id="b-depuis" value="${DATA.bodyFrom?new Date(DATA.bodyFrom).toISOString().slice(0,10):""}" style="width:160px;text-align:left"></div>
+  <p class="empty">${ignorees?`${pl(ignorees,"mesure")} mise${ignorees>1?"s":""} de côté, sans être effacée${ignorees>1?"s":""}. Vide le champ pour tout reprendre.`:"À régler si ta balance a changé de mode ou de profil : ce qui précède n'est pas comparable."}</p>`;
 }
 
 function readGear(){
@@ -2185,87 +2438,167 @@ function readGear(){
   if(el("s-url")) DATA.sync={url:el("s-url").value.trim().replace(/\/$/,""), key:el("s-key").value.trim()};
 }
 
-let lastDone=null;
+/* Un seul fait, vérifiable, plutôt qu'un score : ce qui a monté depuis la
+   dernière fois où cet exercice a été fait en vraie charge. S'il n'y a rien,
+   on dit ce qui est vrai : être venu. */
+function progres(h){
+  const avant=DATA.history.filter(x=>x.d<h.d), serie=(x,n)=>(x.log||[]).filter(l=>l.n===n);
+  const moyenne=(s,k)=>s.reduce((a,l)=>a+(l[k]||0),0)/s.length, max=s=>Math.max(...s.map(l=>l.w||0));
+  let best=null;
+  if(!h.leger) [...new Set((h.log||[]).filter(l=>l.load!=="none").map(l=>l.n))].forEach(n=>{
+    const s=serie(h,n), a=avant.find(x=>!x.leger&&serie(x,n).length); if(!a) return;
+    const p=serie(a,n); let gain=0, txt="";
+    if(s[0].t==="time"){
+      const d=Math.round(moyenne(s,"d")-moyenne(p,"d")); gain=d/Math.max(1,moyenne(p,"d"));
+      if(d<3) return; txt=`${d} secondes de plus par série que la dernière fois`;
+    } else if(max(s)>max(p)){ gain=max(s)/Math.max(1,max(p))-1+1; txt=`${fmt(max(s))} kg, ${fmt(Math.round((max(s)-max(p))*10)/10)} de plus que la dernière fois`; }
+    else if(max(s)===max(p)){
+      const d=Math.floor(moyenne(s,"r")-moyenne(p,"r")+0.01); if(d<1) return;
+      gain=d/Math.max(1,moyenne(p,"r")); txt=`${pl(d,"répétition")} de plus par série que la dernière fois`;
+    } else return;
+    if(!best||gain>best.gain) best={gain,txt:`${n} : ${txt}`};
+  });
+  if(best) return best.txt;
+  const m=seancesDuMois().filter(x=>x.d<=h.d).length;
+  if(!avant.length) return "Première séance enregistrée.";
+  const j=Math.round((h.d-avant[0].d)/86400000);
+  if(j>=14) return `Te revoilà, après ${j} jours. Le plus dur est fait.`;
+  return m>1?`${m} séances ce mois-ci.`:"Première séance du mois.";
+}
+
+/* « Comment c'était ? » règle la suite. L'état des réglages d'avant la réponse
+   est gardé : changer d'avis repart de lui, au lieu d'empiler les crans. */
+let bilanFin=null;
+const reglagesDe=()=>JSON.stringify({w:DATA.weights,r:DATA.reps,d:DATA.dur,t:DATA.rest,l:DATA.level});
+function remettre(txt){ const v=JSON.parse(txt); DATA.weights=v.w; DATA.reps=v.r; DATA.dur=v.d; DATA.rest=v.t; DATA.level=v.l; }
+function donnerAvis(a){
+  const h=ecran.h, p=seanceDe(h.id);
+  if(!bilanFin||bilanFin.d!==h.d) bilanFin={d:h.d, regl:reglagesDe(), obj:p.ex.map(e=>objectif(p.id,e,false)), plein};
+  remettre(bilanFin.regl); refuserReprise(false); if(bilanFin.plein) refuserReprise(true);
+  const noms=[...new Set((h.log||[]).map(l=>l.n))];
+  if(h.id==="R"){}                       // `palier2()` lit la réponse
+  else if(h.leger){ if(a==="facile") refuserReprise(true); }
+  else if(a==="facile") raiseLevel(p.id,h.court?noms:null);
+  else if(a==="dur") baisseSeance(p.id,noms,h);
+  h.avis=a; save();
+}
+function suiteAvis(h){
+  const p=seanceDe(h.id), r=repriseEnCours();
+  if(!h.avis||!bilanFin||bilanFin.d!==h.d) return "";
+  if(h.id==="R") return `<p class="texte">${r&&r.corps?(palier2()?"La prochaine séance de reprise monte d'un petit cran.":"La prochaine séance de reprise garde les mêmes charges."):"La suite revient aux séances A, B, C, en version légère."}</p>`;
+  if(h.leger) return `<p class="texte">${h.avis==="facile"?"La prochaine séance reprend tes charges d'avant.":r&&!r.refusee?"La prochaine séance reste légère.":"La reprise est finie : la prochaine séance revient à tes charges. Tu peux toujours choisir « Plus léger »."}</p>`;
+  if(h.avis==="bien") return `<p class="texte">On garde les mêmes objectifs.</p>`;
+  const l=p.ex.map((e,k)=>{ const a=bilanFin.obj[k], b=objectif(p.id,e,false), t=[];
+    if(a.w!==b.w) t.push(`${fmt(b.w)} kg au lieu de ${fmt(a.w)}`);
+    if(a.r!==b.r) t.push(`${b.r} répétitions au lieu de ${a.r}`);
+    if(a.d!==b.d) t.push(`${b.d} s au lieu de ${a.d}`);
+    if(a.rest!==b.rest) t.push(`récupération ${b.rest} s au lieu de ${a.rest}`);
+    return t.length?`<div class="ligne"><b>${esc(e.n)}</b><span></span><span class="so">${t.join(", ")}</span></div>`:""; }).join("");
+  return `<div class="section-h">La prochaine séance ${p.id}</div>${l||`<p class="empty">Rien ne peut bouger avec ce matériel.</p>`}`;
+}
+
 function renderDone(d,frais=true){
-  lastDone=d;
-  const b=bilan(d), corps=volumeCorps(d.log,d.d||Date.now());
+  const b=bilan(d), corps=volumeCorps(d.log,d.d||Date.now()), n=[...new Set((d.log||[]).filter(l=>l.load!=="none").map(l=>l.n))].length;
   const pct=b&&b.taux!=null?Math.round(b.taux*100):null;
-  view.innerHTML=`
-  <div class="sum">
-    <h2>${frais?`Séance ${esc(d.name)} enregistrée.`:`Séance ${esc(d.id)} du ${jour(d.d)}`}</h2>
+  const detail=`
     <div class="grid">
       <div><b>${d.mins}</b>minutes</div>
-      <div><b>${d.sets}</b>séries</div>
-      <div><b>${d.vol.toLocaleString("fr-FR")}</b>kg de charge externe</div>
+      <div><b>${d.sets!=null?d.sets:"-"}</b>séries</div>
+      <div><b>${d.vol.toLocaleString("fr-FR")}</b>kg soulevés</div>
       ${corps!=null?`<div><b>${corps.toLocaleString("fr-FR")}</b>kg de poids du corps, estimés</div>`:""}
     </div>
-    ${pct!=null?`<div class="score"><b>${pct} %</b>${esc(motDuTaux(b.taux))}, en moyenne sur les exercices</div>`:""}
+    ${pct!=null?`<div class="score"><b>${pct} %</b>${esc(motDuTaux(b.taux))}, en moyenne sur ${b.faits} exercice${b.faits>1?"s":""} fait${b.faits>1?"s":""} sur ${b.lignes.length}</div>`:""}
     ${b?`<div class="bil">${b.lignes.map(l=>{
       const t=l.taux!=null?Math.round(l.taux*100):null;
-      /* Sur une séance d'avant le journal détaillé, une ligne absente n'est pas
-         un zéro : c'est une absence de trace. Elle ne se chiffre donc pas — et
-         elle ne compte pas non plus dans la moyenne. */
-      const muet=l.ajuste||(l.vide&&!b.complet);
-      const fait=l.vide?(b.complet?"exercice passé":"non enregistré"):l.detail.join(" · ");
+      /* Un exercice passé n'est pas un zéro : s'arrêter après le premier est
+         permis, et ne doit pas se lire comme un échec. Il se voit, sans note. */
+      const muet=l.ajuste||l.vide;
+      const fait=l.vide?(b.complet?"exercice passé":"non enregistré"):l.detail.join(", ");
       /* Le pourcentage doit pouvoir se vérifier : sans l'objectif écrit en
          face, un chiffre qui surprend ne se discute pas, il s'encaisse. */
       return `<div class="bl">
-        <div class="bh">
-          <span class="bn">${esc(l.n)}${l.ajuste?` <em>· ajusté</em>`:""}</span>
-          <span class="bt${!muet&&t!=null&&t>=100?" ok":""}">${muet?"—":(t!=null?t+" %":"—")}</span>
-        </div>
-        <div class="bc">objectif ${esc(l.cible)}</div>
-        <div class="bd">${esc(fait)}</div>
-      </div>`;}).join("")}</div>`:""}
-    ${b&&b.ajustes?`<div class="note">${b.ajustes} exercice${b.ajustes>1?"s":""} abaissé${b.ajustes>1?"s":""} en séance : l'objectif a changé en cours de route, il ne compte pas comme un manque.</div>`:""}
-    ${b&&!b.complet?`<div class="note">Cette séance a été enregistrée avant que l'objectif ne soit inscrit série par série : la comparaison est reconstituée à partir de la première série de chaque exercice, et les exercices au temps n'y figurent pas.</div>`:""}
-    ${corps!=null?`<div class="note">Le poids du corps est une estimation : environ deux tiers du corps aux pompes, un peu moins de la moitié aux dips sur banc, pieds au sol. Il est tenu à part de la charge externe pour que « kg soulevés » reste comparable d'une séance à l'autre.</div>`:""}
-    ${(()=>{
-      const t=tendance(56); if(!t) return "";
-      const bouts=SERIES.filter(se=>t[se.k]!=null).map(se=>`${se.nom.toLowerCase()} ${signe(t[se.k])} kg`);
-      return `<div class="empty" style="padding-top:18px">Sur les ${t.j} derniers jours : ${bouts.join(", ")}.</div>`;
-    })()}
-    ${frais?`<div class="empty" style="padding-top:12px">Niveau ${levelOf(d.id)}. Si elle t'a paru facile, monte d'un cran : la prochaine séance ${d.id} partira de là.</div>
-    <div class="gline" style="border:0;padding-top:4px"><button class="add" id="hard-done" style="flex:1;background:transparent;border:1.5px solid var(--ink);color:var(--ink)">Monter d'un cran</button></div>`
-    :`<div class="empty" style="padding-top:12px">Séance faite au niveau ${d.lvl||0}.</div>`}
-    ${persistent?"":`<div class="empty">Le stockage n'a pas répondu : cette séance ne sera pas retrouvée à la prochaine ouverture.</div>`}
-  </div>
-  <div class="foot"><button class="solid" id="home">Retour à l'accueil</button></div>`;
+        <div class="bh"><span class="bn">${esc(l.n)}${l.ajuste?` <em>(ajusté)</em>`:""}</span>
+          <span class="bt${!muet&&t!=null&&t>=100?" ok":""}">${muet||t==null?"-":t+" %"}</span></div>
+        ${l.vide&&b.complet?"":`<div class="bc">objectif ${esc(l.cible)}</div>`}<div class="bd">${esc(fait)}</div></div>`;}).join("")}</div>`:""}
+    ${b&&b.ajustes?`<p class="empty">${b.ajustes} exercice${b.ajustes>1?"s":""} allégé${b.ajustes>1?"s":""} en séance : ça ne compte pas comme un manque.</p>`:""}
+    ${b&&!b.complet?`<p class="empty">Cette séance a été enregistrée avant que l'objectif ne soit inscrit série par série : la comparaison est reconstituée à partir de la première série de chaque exercice.</p>`:""}
+    ${corps!=null?`<p class="empty">Le poids du corps est une estimation : environ deux tiers du corps aux pompes, un peu moins de la moitié aux dips sur banc. Il est compté à part.</p>`:""}`;
+  if(!frais){
+    view.innerHTML=`${retour("suivi","Suivi")}
+    <h1>${esc(appel(d.id,d.name))}</h1>
+    <p class="sous">${jourLong(d.d)}${d.id==="R"?"":", niveau "+(d.lvl||0)+(d.leger?", reprise":"")}${d.court?", 15 minutes":""}</p>
+    ${detail}
+    <button class="lien hot" data-delh="${d.d}" style="margin-top:16px">Supprimer cette séance</button>`;
+    return;
+  }
+  const s=SEANCES[prochaine()];
+  view.innerHTML=`
+  <h1 class="grand" style="padding-top:32px;margin:0">C'est fait.</h1>
+  <p class="sous">${d.mins} minute${d.mins>1?"s":""}, ${pl(n,"exercice")}</p>
+  <div class="bravo">${esc(progres(d))}</div>
+  <div class="group-h">${titreMois()}</div>${mois()}
+  <div class="group-h" style="padding-bottom:0">Comment c'était ?</div>
+  <p class="empty" style="padding-top:2px">La prochaine séance s'adapte.</p>
+  <div class="trois">${[["facile","Trop facile"],["bien","Bien"],["dur","Trop dur"]].map(([k,t])=>`<button data-avis="${k}" aria-pressed="${d.avis===k}">${t}</button>`).join("")}</div>
+  ${suiteAvis(d)}
+  <p class="empty" style="margin-top:14px">Ensuite : ${esc(appel(s.id,s.name)).replace("Séance","séance")}. Laisse au moins un jour entre les deux.</p>
+  <details><summary>Ce que tu as fait</summary>${detail}</details>
+  ${persistent?"":`<p class="stop">Le stockage n'a pas répondu : cette séance ne sera pas retrouvée à la prochaine ouverture. Exporte-la depuis Réglages, Sauvegarde.</p>`}
+  <div class="foot"><button class="solid" id="home">Terminer</button></div>`;
 }
 
 function render(){
   if(S) saveCur();
-  S?renderSession():renderHome();
-  requestAnimationFrame(reserverSousLaFeuille);
+  if(S&&ecran.k!=="fiche") renderSession(); else (ECRANS[ecran.k]||renderHome)();
+  if(Timer.done) peindreEnsuite();
 }
-/* Rotation de l'écran ou clavier qui s'ouvre : la feuille change de hauteur. */
-addEventListener("resize",()=>requestAnimationFrame(reserverSousLaFeuille));
 
 /* =========================================================
    7. INTERACTIONS
+   Un seul gestionnaire pour la page, l'écran du minuteur et les options : le
+   même bouton fait la même chose où qu'il soit.
    ========================================================= */
-view.addEventListener("click",ev=>{
+function surClic(ev){
   const b=ev.target.closest("button"); if(!b) return;
   audioOn();
 
-  if(b.dataset.start!=null) return startSession(+b.dataset.start);
-  if(b.id==="home") return render();
-  if(b.id==="gear") return renderGear();
-  if(b.id==="suivi"){
-    renderBody();
-    /* Six heures entre deux relevés — sauf quand on ignore encore si la liaison
-       tient : une minute suffit alors, sinon l'écran proposerait de connecter
-       une balance déjà connectée pendant six heures. */
-    const attente=DATA.balanceLiee?RELEVE:60000;
-    if(DATA.sync&&DATA.sync.url&&Date.now()-(DATA.balanceAt||0)>attente)
-      releverBalance(true).then(change=>{ if(change) renderBody(); });
+  if(b.dataset.anim){                                  // arrêter ou relancer le geste
+    const joue=b.getAttribute("aria-pressed")!=="true";
+    b.setAttribute("aria-pressed",joue); b.querySelector("img").src=imageDe(b.dataset.anim,!joue);
     return;
   }
+  if(b.dataset.start!=null) return startSession(+b.dataset.start,{leger:b.dataset.leger==="1", court:!!b.dataset.noms, noms:ecran.noms});
+  if(b.dataset.seance!=null) return aller("seance",{i:+b.dataset.seance});
+  if(b.dataset.court!=null) return aller("court",{i:+b.dataset.court});
+  if(b.dataset.allure!=null){ ecran.leger=b.dataset.allure==="1"; return render(); }
+  if(b.dataset.change!=null){                          // un autre exercice de la même séance
+    const k=+b.dataset.change, tous=vrais(SEANCES[ecran.i]).map(e=>e.n);
+    let j=tous.indexOf(ecran.noms[k]);
+    do{ j=(j+1)%tous.length; }while(ecran.noms.includes(tous[j]));
+    ecran.noms[k]=tous[j]; return render();
+  }
+  if(b.id==="plein"||b.id==="doux"){ refuserReprise(b.id==="plein"); return render(); }
+  if(b.dataset.fiche!=null) return aller("fiche",{n:b.dataset.fiche, de:ecran, y:scrollY});
+  if(b.id==="ferme-fiche"){ const y=ecran.y; ecran=ecran.de||{k:"accueil"}; render(); return scrollTo(0,y||0); }
+  if(b.dataset.nav){
+    aller(b.dataset.nav);
+    if(b.dataset.nav==="suivi"){
+      /* Six heures entre deux relevés, sauf quand on ignore encore si la liaison
+         tient : une minute suffit alors, sinon l'écran proposerait de connecter
+         une balance déjà connectée pendant six heures. */
+      const attente=DATA.balanceLiee?RELEVE:60000;
+      if(DATA.sync&&DATA.sync.url&&Date.now()-(DATA.balanceAt||0)>attente)
+        releverBalance(true).then(change=>{ if(change&&ecran.k==="suivi") rafraichir(); });
+    }
+    return;
+  }
+  if(b.id==="home") return aller("accueil");
+  if(b.id==="tout"){ ecran.tout=true; return render(); }
   if(b.id==="b-import") return el("b-file").click();
   if(b.id==="w-lier") return connecterBalance();
-  if(b.id==="w-relever") return releverBalance(false).then(()=>renderBody());
+  if(b.id==="w-relever") return releverBalance(false).then(()=>rafraichir());
   if(b.id==="w-oublier") return oublierBalance();
-  if(b.dataset.plage!=null){ plage=+b.dataset.plage; return renderBody(); }
+  if(b.dataset.plage!=null){ plage=+b.dataset.plage; return render(); }
   if(b.id==="g-add"){
     readGear();
     const w=parseFloat(el("g-new").value);
@@ -2286,7 +2619,7 @@ view.addEventListener("click",ev=>{
     buildLoads(); return renderGear();
   }
   if(b.dataset.deld){ readGear(); DATA.gear.dbPlates.splice(+b.dataset.deld,1); buildLoads(); return renderGear(); }
-  if(b.id==="s-now"){ readGear(); buildLoads(); DATA.updated=Date.now(); localSave(); return syncNow(false).then(()=>renderGear()); }
+  if(b.id==="s-now"){ readGear(); buildLoads(); DATA.updated=Date.now(); localSave(); return syncNow(false).then(()=>{ if(ecran.k==="sauvegarde") renderSauvegarde(); }); }
   if(b.id==="s-token"){
     readGear();
     const out=el("s-token-out"), phrase=(DATA.sync&&DATA.sync.key)||"";
@@ -2297,64 +2630,77 @@ view.addEventListener("click",ev=>{
   }
   if(b.id==="g-export"){ readGear(); save(); return exportData(); }
   if(b.id==="g-import"){ return el("g-file").click(); }
-  if(b.id==="g-save"){ readGear(); buildLoads(); save(); toast("Matériel enregistré"); return render(); }
-  if(b.id==="hard") return harder();
-  if(b.id==="soft") return plusDur();
-  if(b.id==="hard-done"){
-    const n=raiseLevel(lastDone.id);
-    if(n) toast("Niveau "+n+" : la prochaine séance "+lastDone.id+" partira de là");
-    return renderDone(lastDone);
-  }
+  if(b.id==="g-save"){ readGear(); buildLoads(); save(); toast("Matériel enregistré"); return aller("reglages"); }
+  if(b.dataset.avis){ donnerAvis(b.dataset.avis); return render(); }
   if(b.dataset.bilan){
     const h=DATA.history.find(x=>x.d===+b.dataset.bilan);
-    if(h) return renderDone(h,false);
+    if(h) return aller("bilan",{h,frais:false});
   }
   if(b.dataset.delh){
     const d=+b.dataset.delh, s=DATA.history.find(h=>h.d===d);
-    if(s&&!confirm("Supprimer la séance "+s.id+" du "+jour(d)+" ?")) return render();
+    if(s&&!confirm("Supprimer la séance"+(s.id==="R"?" de reprise":" "+s.id)+" du "+jour(d)+" ?")) return render();
     deleteSession(d); toast("Séance supprimée");
-    return render();
+    return ecran.k==="bilan"?aller("suivi"):render();
+  }
+
+  /* ---- à partir d'ici, il faut une séance en cours ---- */
+  if(!S) return;
+  if(b.id==="opt") return ouvrirOptions();
+  if(b.id==="opt-ferme") return fermerOptions();
+  if(b.id==="hard"){ fermerOptions(); return harder(); }
+  if(b.id==="soft"||b.id==="soft-opt"){ fermerOptions(); return plusDur(); }
+  if(b.dataset.corr!=null){
+    const l=S.log[S.log.length-1];
+    if(l){ l.r=+b.dataset.corr; saveCur(); peindreEnsuite(); }
+    return;
   }
   if(b.id==="go"){
     /* Un minuteur tourne : la récupération n'est pas finie, ou l'exercice au
        temps est déjà lancé. Un toucher de trop inscrirait une série jamais
-       faite ; « Passer la récup » est là pour repartir plus tôt. */
+       faite ; « Reprendre maintenant » est là pour repartir plus tôt. */
     if(Timer.done) return;
     return curEx().type==="time"?startWork():validateSet();
   }
   if(b.id==="skip"){
-    S.events.push({at:Date.now(), t:"passe", i:S.i, n:curEx().n, quoi:"exercice passé"});
-    noterRepos(); Timer.cancel(); S.i++; S.set=1;
+    fermerOptions();
+    S.events.push({at:Date.now(), t:"passe", i:S.i, k:S.log.length, n:curEx().n, quoi:"exercice passé"});
+    noterRepos(); Timer.cancel(); advance();
     if(S.i>=S.p.ex.length) return finish();
-    return render();
+    render(); return scrollTo(0,0);
   }
   if(b.id==="prev"){
+    fermerOptions();
     noterRepos(); Timer.cancel();
-    if(S.set>1) S.set--; else if(S.i>0){ S.i--; S.set=S.p.ex[S.i].sets; }
+    reculer();
     /* Revenir en arrière défait aussi l'inscription : sans ça, revalider la même
        série la compterait deux fois dans le journal. */
     const d=S.log[S.log.length-1];
     if(d&&d.n===curEx().n&&d.set===S.set){ S.log.pop(); if(d.r!=null) S.reps[S.i]=d.r; }
-    return render();
+    render(); return scrollTo(0,0);
   }
   if(b.id==="quit"){
     /* Le seul endroit où l'on perd une séance en cours, et jamais par accident :
        on demande d'abord si on l'enregistre, puis on confirme l'abandon. */
     if(S.log.length){
-      if(confirm("Enregistrer la séance telle quelle ?")) return finish();
+      if(confirm("Enregistrer la séance telle quelle ?")){ fermerOptions(); return finish(); }
       if(!confirm("Abandonner la séance ? Les séries déjà faites seront perdues.")) return;
     }
-    keepAwake(false); Timer.cancel(); S=null; clearCur(); return render();
+    fermerOptions(); keepAwake(false); Timer.cancel(); S=null; clearCur(); return aller("accueil");
   }
-  if(b.dataset.w){
-    const e=curEx(), list=listeDe(e);
-    const k=Math.min(list.length-1,Math.max(0,nearest(list,S.w[S.i])+ +b.dataset.w));
-    S.w[S.i]=list[k]; return render();
+  if(b.dataset.w||b.dataset.r){
+    if(b.dataset.w){
+      const list=listeDe(curEx());
+      S.w[S.i]=list[Math.min(list.length-1,Math.max(0,nearest(list,S.w[S.i])+ +b.dataset.w))];
+    } else S.reps[S.i]=Math.max(0,S.reps[S.i]+ +b.dataset.r);
+    saveCur();
+    const quoi=b.dataset.w?`[data-w="${b.dataset.w}"]`:`[data-r="${b.dataset.r}"]`;
+    el("reglages-serie").innerHTML=reglagesSerie();
+    const n=el("reglages-serie").querySelector(quoi); if(n) n.focus({preventScroll:true});
   }
-  if(b.dataset.r){
-    S.reps[S.i]=Math.max(0,S.reps[S.i]+ +b.dataset.r); return render();
-  }
-});
+}
+[view,sheet,options].forEach(z=>z.addEventListener("click",surClic));
+options.addEventListener("click",ev=>{ if(ev.target===options) fermerOptions(); });
+document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&!options.classList.contains("hidden")) fermerOptions(); });
 
 /* Balayage vers la gauche sur une ligne d'historique : la ligne glisse et
    découvre le bouton « Supprimer ». Le geste est suivi au doigt, et on ne prend
@@ -2376,6 +2722,7 @@ view.addEventListener("pointermove",ev=>{
     if(sw.sens==="h"){ try{ sw.wrap.setPointerCapture(ev.pointerId); }catch(e){} }
   }
   if(sw.sens!=="h") return;
+  sw.wrap.classList.add("tire");
   const depart=sw.wrap.classList.contains("open")?OUVERT:0;
   sw.dx=Math.max(OUVERT,Math.min(0,depart+dx));
   sw.line.style.transition="none";
@@ -2383,6 +2730,7 @@ view.addEventListener("pointermove",ev=>{
 });
 function endSwipe(){
   if(!sw) return;
+  sw.wrap.classList.remove("tire");
   sw.line.style.transition=""; sw.line.style.transform="";
   if(sw.sens==="h"){
     const ouvrir=sw.dx<OUVERT/2;
@@ -2394,13 +2742,21 @@ function endSwipe(){
 view.addEventListener("pointerup",endSwipe);
 view.addEventListener("pointercancel",endSwipe);
 
-el("t-reduce").onclick=()=>basculerReduction();
 el("t-toggle").onclick=()=>Timer.toggle();
 el("t-plus").onclick=()=>Timer.add(15);
 el("t-minus").onclick=()=>Timer.add(-15);
 /* Le minuteur porte sa propre suite : récupération → réaffichage, travail
    chronométré → série validée. Rien à décider ici. */
-el("t-skip").onclick=()=>Timer.stop();
+el("t-skip").onclick=()=>{
+  if(!Timer.fired||!Timer.recup) return Timer.stop();
+  /* À l'ambre, le bouton change de sens : « Reprendre » devient « Série faite ».
+     Un doigt déjà parti au moment où l'alarme sonne ne doit pas inscrire une
+     série qui n'a pas eu lieu. */
+  if(Date.now()-Timer.sonneA<900) return;
+  Timer.stop();
+  return curEx().type==="time"?startWork():validateSet();
+};
+el("t-opt").onclick=()=>Timer.fired?(Timer.recup&&Timer.stop()):ouvrirOptions();
 
 /* Dernier garde-fou : un rafraîchissement accidentel demande confirmation.
    Même s'il est accepté, la séance est retrouvée intacte au rechargement. */
@@ -2413,7 +2769,7 @@ view.addEventListener("change",ev=>{
   if(ev.target.id==="b-depuis"){
     const v=ev.target.value;
     DATA.bodyFrom = v ? new Date(v+"T00:00:00").getTime() : 0;
-    save(); renderBody();
+    save(); render();
     toast(DATA.bodyFrom?"Suivi repris au "+jour(DATA.bodyFrom):"Toutes les mesures reprises");
   }
 });
@@ -2502,7 +2858,7 @@ async function connecterBalance(){
 
 async function oublierBalance(){
   if(!confirm("Oublier la liaison Withings ? Les mesures déjà relevées restent.")) return;
-  try{ await auWorker("/withings/forget","POST"); DATA.balanceAt=0; DATA.balanceLiee=false; save(); renderBody(); toast("Liaison oubliée"); }
+  try{ await auWorker("/withings/forget","POST"); DATA.balanceAt=0; DATA.balanceLiee=false; save(); rafraichir(); toast("Liaison oubliée"); }
   catch(e){ toast("Balance : "+e.message); }
 }
 
@@ -2536,7 +2892,7 @@ function importBalance(file){
     catch(e){ return toast("Fichier illisible : "+e.message); }
     const avant=(DATA.body||[]).length;
     DATA.body=fusionCorps(lu.mesures,DATA.body);
-    save(); renderBody();
+    save(); aller("suivi");
     const neuves=DATA.body.length-avant;
     toast(neuves?`${neuves} nouvelle${neuves>1?"s":""} mesure${neuves>1?"s":""} importée${neuves>1?"s":""}`
                 :"Aucune mesure nouvelle : tout était déjà là");
@@ -2552,7 +2908,7 @@ document.addEventListener("visibilitychange",()=>{
   if(!document.hidden){
     if(Timer.running) Timer.tick();
     if(S) keepAwake(true);
-    else syncNow(true).then(ok=>{ if(ok&&!S) render(); });
+    else syncNow(true).then(ok=>{ if(ok) rafraichir(); });
   }
 });
 
@@ -2564,7 +2920,7 @@ document.addEventListener("visibilitychange",()=>{
   const reprise=reprendre();
   render();
   if(reprise) toast("Séance reprise là où tu t'étais arrêté");
-  if(await syncNow(true) && !S) render();
+  if(await syncNow(true)) rafraichir();
 })();
 
 })();

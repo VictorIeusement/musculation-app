@@ -4,7 +4,8 @@ Application de suivi de séances de musculation à domicile : programme en 3 sé
 guidage exercice par exercice, minuteur avec alerte sonore, historique, et un
 niveau de difficulté qui monte quand la séance devient trop facile.
 
-Site statique, aucune dépendance, aucun build. Tout tient dans `index.html`.
+Site statique, aucune dépendance, aucun build. Le code tient dans `index.html` ; les
+images des exercices sont dans `gestes/`, la police dans `polices/`.
 
 ## Déployer
 
@@ -23,24 +24,28 @@ priorité, donc la nouvelle version arrive dès que le téléphone est connecté
 
 ## Habillage
 
-Fond sombre, chiffres lumineux, un seul accent vert pour ce qui est actif ou
-primaire. Le choix n'est pas décoratif : le téléphone se lit posé par terre ou
-sur le banc, à un mètre, les mains moites. Tous les couples texte/fond tiennent
-au-dessus du seuil de lisibilité et toutes les commandes font au moins 44 px.
+Fond clair, gros chiffres, un seul vert pour ce qui se touche. La récupération
+prend tout l'écran, en vert foncé, et passe à l'ambre quand il faut repartir : le
+téléphone se lit posé par terre, à deux mètres. Tous les couples texte/fond
+tiennent au-dessus du seuil de lisibilité et toutes les commandes font au moins
+44 px. La police, Figtree, est livrée avec le site pour marcher hors ligne.
 
-La police est celle du système. La direction prévoyait Space Grotesk, mais une
-police chargée depuis Google est une dépendance réseau, et l'app doit fonctionner
-hors ligne.
+## Aujourd'hui
 
-## Accueil
+L'accueil montre la prochaine séance, la charge à monter et deux boutons :
+« Commencer » et « J'ai 15 minutes ». La séance suit le cycle A, B, C et le reprend
+où il s'est arrêté, même d'une semaine à l'autre. Le lendemain d'une séance,
+l'accueil propose de souffler, sans l'imposer.
 
-L'écran d'accueil liste les exercices de la prochaine séance avec leurs
-paramètres tels qu'ils seront proposés — séries, répétitions, charge ou durée,
-récupération — niveau de difficulté compris.
+**Reprise en douceur.** Après deux semaines sans séance, les trois suivantes
+passent à deux séries et à une charge plus légère, en partant de la dernière
+charge réellement soulevée. Après quatre semaines, elles sont précédées de quatre
+séances « tout le corps », de 25 minutes environ. Rien de tout ça ne modifie les
+réglages ni le cycle A, B, C. « Mes
+charges d'avant » permet de refuser.
 
-La séance mise en avant suit le cycle A → B → C et le reprend où il s'est arrêté,
-même d'une semaine à l'autre : repartir de A chaque lundi faisait qu'à deux
-séances par semaine la C, donc les jambes, n'était jamais proposée.
+**J'ai 15 minutes.** Trois exercices, deux séries, échauffement court. Chaque
+exercice peut se changer, et la séance compte dans le cycle.
 
 ## Suivi du poids et de la composition corporelle
 
@@ -108,22 +113,18 @@ se refait au bout d'une minute plutôt que des six heures habituelles : sinon
 l'écran proposerait pendant une demi-journée de connecter une balance déjà
 connectée.
 
-## Illustrations et vidéos
+## Gestes et consignes
 
-Chaque exercice est accompagné, pendant la séance, d'un schéma montrant la
-position à prendre, et d'un lien « Voir une vidéo de l'exercice ».
+Chaque exercice a une image 3D animée, les muscles qui travaillent en rouge, les
+étapes du mouvement, les points d'attention et, quand il le faut, une mise en
+garde. Un toucher sur l'image arrête l'animation. Tout est gardé par le service
+worker et s'affiche hors ligne.
 
-Les schémas sont du SVG écrit directement dans `index.html` : rien à
-télécharger, ils s'affichent hors ligne comme le reste. Ils donnent la position
-et le placement du matériel, pas le détail du geste — les consignes de
-l'exercice et la vidéo sont là pour ça. Pour modifier ou ajouter une figure :
-constante `FIG`, section 1 bis, un exercice n'y est qu'une liste d'articulations
-dans un repère 120×80.
+Le lien vidéo ouvre une **recherche** plutôt qu'une vidéo précise, qui finirait
+par disparaître. C'est le seul élément qui demande le réseau.
 
-Le lien vidéo ouvre une **recherche** plutôt qu'une vidéo précise : une adresse
-de vidéo finit toujours par mourir, une recherche non, et elle remonte ce qui se
-fait de mieux au moment où on la lance. C'est le seul élément de l'app qui
-demande le réseau.
+Les images sont rendues avec Blender à partir d'un corps MakeHuman (CC0). En
+changer une demande d'incrémenter `CACHE` dans `sw.js`.
 
 ## Élastique, sans rien à accrocher
 
@@ -131,7 +132,7 @@ Aucun exercice ne suppose un point d'ancrage dans la pièce : c'est le corps qui
 tend l'élastique. Il ne reste qu'un exercice à la bande, le tirage visage :
 assis au sol, jambes tendues, la boucle passée autour des deux pieds, et le
 tirage vers le front. Raccourcir la prise durcit l'exercice — c'est le réglage
-de charge de l'élastique. Le schéma montre l'ancrage.
+de charge de l'élastique. L'image montre l'ancrage.
 
 L'extension triceps s'y faisait aussi, pied arrière sur la bande et remontée
 derrière le dos jusqu'à la nuque : ce montage demande près d'un mètre cinquante
@@ -164,11 +165,17 @@ Aucune charge non composable n'est jamais proposée : `getW()` ramène toute
 valeur sur la liste de l'exercice, qu'elle vienne d'un défaut de programme
 arrondi ou d'un enregistrement fait avant que le sac ne change.
 
+## Exercices alternés
+
+Pullover et squat goblet (séance B), mollets et oiseau (séance C) s'enchaînent sans
+pause, une série de chaque, puis la récupération. C'est ce qui a permis d'ajouter un
+exercice à chacune de ces séances sans en retirer et en restant à 45 minutes.
+
 ## Niveau de difficulté
 
 Chaque séance (A, B, C) porte son propre niveau, conservé d'une fois sur l'autre
-et inscrit dans l'historique. Le bouton « Trop facile », en bas de l'écran de
-séance ou sur le résumé de fin, monte d'un cran.
+et inscrit dans l'historique. Le bouton « Trop facile », dans les options de
+la séance ou à la fin, monte d'un cran.
 
 Un cran suit une progression double, dans cet ordre :
 
@@ -185,9 +192,8 @@ payé en récupération, et s'il ne rentre toujours pas il est refusé plutôt q
 d'allonger la séance. Quand le matériel est saturé, l'app le dit au lieu de
 faire monter un compteur qui ne change rien.
 
-Le bouton « Trop dur », à côté, n'a volontairement pas la même portée. Une
-séance se juge trop facile à la fin, dans son ensemble ; un exercice se révèle
-trop lourd tout de suite, celui-là et pas les autres. « Trop dur » descend donc
+À la fin, « Comment c'était ? » règle la séance entière, vers le haut ou vers le
+bas. Pendant la séance, « Trop dur » ne descend que
 l'exercice en cours d'un seul cran — les répétitions gagnées d'abord, la charge
 ensuite, la récupération rognée en dernier recours — avec effet immédiat sur les
 séries restantes, et la prochaine séance repart de là. Pendant la récupération,
@@ -201,13 +207,10 @@ celui qui s'en sert honnêtement.
 
 ## Minuteur
 
-La feuille du minuteur se replie d'un appui sur son bandeau : elle passe d'une
-demi-page à une barre basse qui garde le décompte, la progression et « Passer »,
-et rend l'écran aux consignes de l'exercice. Le choix est retenu d'une
-récupération à l'autre. Dans les deux états, la page réserve exactement la
-hauteur de la feuille et le pied de séance se pose dessus : rien de ce qui est
-affiché ne devient inatteignable, ni les consignes, ni « Série validée »,
-« Trop dur » ou « Arrêter ».
+Le minuteur occupe tout l'écran. Pendant la récupération, il permet de corriger le
+nombre de répétitions de la série finie et montre ce qui vient, avec la charge à
+monter si elle change. « Options » donne accès au reste : revenir, trop dur, passer,
+arrêter. Pendant un exercice au temps, les consignes restent affichées.
 
 Le décompte s'appuie sur un horodatage de fin, pas sur un compteur : il reste
 juste si l'écran s'éteint ou si l'app passe en arrière-plan. L'alarme de fin est
@@ -228,8 +231,8 @@ laisser le téléphone tuer l'app ne coûte rien : la séance est retrouvée à 
 même série, avec les séries déjà faites, et la récupération reprend son décompte
 là où elle en était. Un rafraîchissement accidentel demande d'abord confirmation.
 
-Le seul moyen de perdre une séance en cours est le bouton « Arrêter », en haut à
-droite, qui propose d'abord de l'enregistrer puis fait confirmer l'abandon. Une
+Le seul moyen de perdre une séance en cours est « Arrêter la séance », dans les
+options, qui propose d'abord de l'enregistrer puis fait confirmer l'abandon. Une
 séance laissée en plan plus de douze heures est considérée comme abandonnée.
 
 Cette séance reste sur l'appareil : elle n'est ni envoyée au serveur, ni
@@ -288,8 +291,8 @@ complète.
 Les séances vivent dans le `localStorage` du navigateur, clé `workout:data`.
 Rien n'est commité dans le dépôt.
 
-Pour effacer une séance : la balayer vers la gauche dans l'historique, puis
-« Supprimer ». La date supprimée est retenue, sinon la copie de l'autre appareil
+Pour effacer une séance : l'ouvrir depuis le Suivi, puis « Supprimer cette
+séance », ou la balayer vers la gauche. La date supprimée est retenue, sinon la copie de l'autre appareil
 la ferait revenir à la synchronisation suivante.
 
 ## Sauvegarde en ligne et synchronisation (optionnelles)
@@ -306,13 +309,13 @@ npx wrangler deploy
 
 L'état est chiffré dans le navigateur avant d'être envoyé : le serveur ne stocke
 que des octets illisibles et ne détient rien qui permette de les relire. La
-phrase saisie dans « Matériel » ne sort jamais de l'appareil ; on en dérive, par
+phrase saisie dans « Sauvegarde » ne sort jamais de l'appareil ; on en dérive, par
 deux sels différents, une clé AES-GCM qui reste locale et un jeton
 d'authentification qui, lui, part sur le réseau. C'est ce jeton — affiché par le
-bouton « Afficher le jeton » de l'écran « Matériel » — qu'il faut donner à
+bouton « Afficher le jeton » de l'écran « Sauvegarde » — qu'il faut donner à
 `wrangler secret put SYNC_KEY`.
 
-Renseigner ensuite l'adresse du Worker et la phrase dans l'écran « Matériel », sur
+Renseigner ensuite l'adresse du Worker et la phrase dans l'écran « Sauvegarde », sur
 chaque appareil. Ni l'une ni l'autre n'est commitée. Perdre la phrase, c'est
 perdre la sauvegarde : personne, Cloudflare compris, ne peut la reconstituer.
 
