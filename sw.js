@@ -1,6 +1,6 @@
 /* Incrémenter à chaque version qui change une image, la police ou une icône :
    ces fichiers-là sont servis depuis le cache sans repasser par le réseau. */
-const CACHE="seances-v20";
+const CACHE="seances-v21";
 const FILES=["./","./index.html","./mannequin.js","./manifest.webmanifest","./icone-192.png","./icone-512.png","./polices/figtree.woff2"];
 const ANIMES=["echauffement","developpe-couche","developpe-incline","pompes-poignees","elevations-laterales","dips-banc","rowing-poitrine","oiseau","squat-goblet","pompes-banc",
   "extension-triceps","roue-abdominale","rowing-barre","rowing-unilateral","pullover","tirage-visage","curl-biceps",
@@ -8,7 +8,7 @@ const ANIMES=["echauffement","developpe-couche","developpe-incline","pompes-poig
   "couche-halteres","sol-halteres","epaules-assis","rowing-halteres","fente-arriere","roumain-halteres","pont-fessier",
   "curl-marteau","triceps-allonge","mollets-une-jambe","ecartement-elastique","dead-bug","elevations-un-bras"];
 const FIXES=["planche","gainage-lateral","etirement-A","etirement-B","etirement-C"];
-const GESTES=["./gestes/mannequin.bin",...ANIMES.map(g=>`./gestes/${g}.webp`),...ANIMES.concat(FIXES).map(g=>`./gestes/${g}-fixe.webp`)];
+const GESTES=["./gestes/mannequin.bin","./gestes/charge.webp",...ANIMES.map(g=>`./gestes/${g}.webp`),...ANIMES.concat(FIXES).map(g=>`./gestes/${g}-fixe.webp`)];
 self.addEventListener("install",e=>{
   /* `reload` : sans lui, le cache du navigateur pourrait rendre l'ancienne
      version d'une image sous le nouveau nom de cache. Une image qui manque
