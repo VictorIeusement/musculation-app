@@ -106,21 +106,21 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    une progression réglée exercice par exercice.
    Pendant la récupération, `S.i` désigne déjà la suite : « trop dur » passe par
    `exConcerne()` pour viser l'exercice qui vient de finir.
-   À la fin, « Comment c'était ? » parle de la séance entière : `donnerAvis()` monte
-   d'un cran, ou baisse chaque exercice fait (`baisseSeance()`). Il repart toujours
-   des réglages d'avant la réponse, sinon changer d'avis empilerait les crans.
+   À la fin, « Comment c'était ? » ne règle rien : la réponse nourrit les
+   propositions du Coach (6 bis), que l'utilisateur accepte ou non.
    `calerSurLeFait()` recale les réglages sur la dernière séance réelle : une charge
    ne reste en mémoire que si elle a été soulevée ou méritée. Une ancienne règle
    avait inscrit 45 kg au couché après 4 × 9 à 35, seul et sans pareur. Rejouée au
    chargement, à l'import, à la fusion et à la montée ; elle ne dépend que de
-   l'historique, donc deux appareils tombent sur le même résultat.
+   l'historique, donc deux appareils tombent sur le même résultat. Elle ne touche
+   pas aux séances qui portent `coach` : là, la correction est une proposition.
 2 quinquies. REPRISE ET QUINZE MINUTES — deux variantes d'une séance du programme,
    décrites par `S.v` et recopiées dans l'historique (`leger`, `court`, `ex`).
    `repriseEnCours()` : après 14 jours sans séance, les trois suivantes sont à deux
    séries, à la plus grande charge composable sous 86 % (`ALLEGE`). Après
    28 jours, elles sont précédées de quatre séances « tout le corps » (`CORPS`,
    identifiant `R`). `CORPS` est hors du cycle : elle ne fait pas avancer `nextIdx`,
-   ses objectifs viennent de `objectif()` et de `s2` (deuxième palier, `palier2()`),
+   ses objectifs viennent de `objectif()` et de `s2` (deuxième palier, `palier2()`, accepté dans le Coach),
    jamais des réglages. Toute recherche d'une séance par identifiant passe par
    `seanceDe()` ou `SEANCES`, pas `PROGRAM`, qui ne contient que A, B et C.
    Une séance légère ne touche JAMAIS aux réglages et ne sert de référence ni à la
@@ -186,7 +186,7 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    Un nouvel écran s'ouvre par `aller()`, sinon il n'aurait pas de cran. En séance, ce
    bouton ferme ou ouvre les options : il ne valide, n'arrête et ne perd rien.
    `rafraichir()` redessine après une synchronisation, sans toucher à un formulaire
-   en cours de saisie. Quatre onglets : Aujourd'hui, Programme, Suivi, Réglages.
+   en cours de saisie. Cinq onglets : Aujourd'hui, Programme, Coach, Suivi, Réglages.
    Dans une série, les molettes ne redessinent que `#reglages-serie`, sinon
    l'animation repartirait à zéro à chaque appui.
    Écran « Suivi » : `courbes()` trace trois petits graphiques superposés plutôt
@@ -197,12 +197,27 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    couleur, il ne doit pas disparaître. Le quatrième cadre porte le volume
    d'entraînement sur le même axe de temps : une mise en regard, pas un coefficient.
    `borneBasse()` ancre la plage sur l'événement le plus récent, mesure ou séance.
-   `progres()` choisit UN fait vérifiable pour la fin de séance, et `mois()` compte
+   `mois()` compte
    les jours venus : rien n'y marque un jour manqué, c'est voulu.
    Côté accueil : `nextSession()` choisit la séance mise en avant — le cycle
    `DATA.nextIdx`, repris où il s'est arrêté même au changement de semaine : le
    retour à A chaque lundi écartait la C à deux séances par semaine. `paramsOf()` rend les paramètres réels d'un exercice (séries, répétitions,
    charge ou durée, récup), niveau de difficulté compris.
+6 bis. COACH — `retenir(h)` dit ce que la dernière séance montre, `propositions(h)`
+   ce qui pourrait changer, avec la raison. Rien ne s'applique sans « Accepter » :
+   `essai()` joue le changement sur les réglages, relève les écarts, puis remet tout.
+   `repondre()` applique ou défait ces écarts et range la réponse dans la séance
+   (`coach.rep`), datée par `maj` pour que `merge()` garde la plus récente. Seule la
+   dernière séance propose. Une hausse demande toutes les séries réussies deux
+   séances de suite, et tient en 45 minutes. Une séance légère ne compte jamais
+   comme une baisse. Quand le repos prévu n'a pas été pris, le Coach le dit et ne
+   change pas le réglage. Pas de tendance de poids sans trois pesées dans chacune des
+   deux dernières quinzaines, jamais de cause affirmée entre séances et poids.
+   La synchronisation remplace les objets de l'historique : écrire dans une séance
+   passe par `vivant(h)`.
+   `DATA.tests` garde les quatre tests, un résultat par jour (`fusionTests()`). Ni la
+   photo ni le pouls ne s'enregistrent. L'écran Prudence est un texte fixe, jamais
+   déclenché ni masqué par un calcul. Aucune donnée de santé dans le code.
 
 ## Habillage
 Direction « Magnésie » : fond clair, un seul vert (`--signal`) pour ce qui se

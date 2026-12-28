@@ -192,8 +192,10 @@ payé en récupération, et s'il ne rentre toujours pas il est refusé plutôt q
 d'allonger la séance. Quand le matériel est saturé, l'app le dit au lieu de
 faire monter un compteur qui ne change rien.
 
-À la fin, « Comment c'était ? » règle la séance entière, vers le haut ou vers le
-bas. Pendant la séance, « Trop dur » ne descend que
+À la fin, l'onglet Coach et l'écran de fin disent ce que la séance montre et
+proposent un ou deux changements avec leur raison. « Accepter » les applique,
+« Garder » laisse tout en place, et une réponse s'annule. « Comment c'était ? »
+nourrit ces propositions sans rien régler. Pendant la séance, « Trop dur » ne descend que
 l'exercice en cours d'un seul cran — les répétitions gagnées d'abord, la charge
 ensuite, la récupération rognée en dernier recours — avec effet immédiat sur les
 séries restantes, et la prochaine séance repart de là. Pendant la récupération,
