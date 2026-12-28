@@ -15,6 +15,8 @@ tester. Le déploiement est un `git push` sur `main` (GitHub Pages).
   sans incrémenter `CACHE` ne la montrerait jamais aux téléphones déjà équipés.
 - `gestes/` — l'image 3D de chaque exercice (WebP, animée et fixe). Rendues hors
   dépôt avec Blender, corps MakeHuman (CC0). Fichiers générés, à ne pas retoucher.
+  L'utilisateur copie ces gestes à la lettre : l'image et le texte doivent montrer la même
+  chose, appuis et charge compris (`mollets-mur` existe pour la version sans charge).
 - `polices/figtree.woff2` — Figtree (licence OFL, texte à côté), servie par le
   site et jamais par Google : l'app doit fonctionner hors ligne.
 - `manifest.webmanifest`, `icone-*.png` — installation sur l'écran d'accueil.
