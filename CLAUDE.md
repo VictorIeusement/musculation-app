@@ -44,6 +44,16 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    toucher et ne démarre pas si le téléphone limite les mouvements. `chargeSVG()`
    dessine la charge avec la barre ENTIÈRE, ses deux côtés : un seul côté se lisait
    comme la moitié du travail. `compo()` dit la même chose en toutes lettres.
+1 ter. CATALOGUE ET REMPLACEMENTS — `CATALOGUE` tient les exercices hors programme,
+   `EQUIV` les groupes qui font le même travail : on ne remplace que dans un groupe.
+   Un choix « à chaque fois » va dans `DATA.repl` (« séance|exercice d'origine »,
+   daté, `n` à null pour revenir), réuni par `fusionRepl()`. `poserRemplacements()`,
+   appelé par `buildLoads()`, recompose `PROGRAM` à partir de `BASE`, qui ne change
+   jamais. Le remplaçant porte `place`, le nom d'origine. `remplacer()` retire une
+   série plutôt que de passer 45 minutes. `remplacerIci()` ne vaut que pour la séance
+   en cours. Relire une vieille séance passe par `programmeDu(h)`, jamais par
+   `seanceDe()` : sans liste enregistrée, c'est le programme d'ORIGINE qui fait foi.
+   Un exercice ajouté au catalogue va aussi dans `EQUIV`, sinon il ne sert à rien.
 2. DONNÉES — `localStorage` (clé `workout:data`), export/import JSON, et
    sauvegarde chiffrée : `localSave()` écrit en local, `save()` ajoute
    l'horodatage et déclenche `syncNow()`, `merge()` réunit deux états sans rien
@@ -127,6 +137,8 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    progression ni à `calerSurLeFait()`. Le refus est une préférence d'appareil
    (`workout:plein`).
 3. SON, VIBRATION, VEILLE — `AudioContext` créé au premier geste utilisateur, `wakeLock`.
+   `prefs` (clé `workout:appareil`) : son, vibration, veille, thème. Préférences
+   d'appareil, ni sauvegardées en ligne ni exportées.
 4. TIMER — décompte basé sur un horodatage de fin, pour rester juste après une
    mise en arrière-plan. `stop()` exécute la suite du minuteur, `cancel()` le
    referme sans l'exécuter : quitter ou sauter un exercice pendant une
@@ -143,6 +155,10 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    `keepAwake()` doit tester `wake.released` : le téléphone relâche le verrou de
    veille tout seul dès que l'app passe en arrière-plan, et le sentinel périmé
    reste en main. Sans ce test, l'écran s'éteint pour tout le reste de la séance.
+   « Combien aurais-tu pu en faire de plus ? » : `reserveDe()` pose la question une
+   fois par exercice, après sa dernière série, seulement si le nombre visé est
+   atteint. La réponse va dans `res` de cette série (4 = 4 ou plus). Une séance qui
+   finit sans récupération la pose sur l'écran de fin.
 4 bis. JOURNAL ET BILAN — chaque série inscrit le prévu ET le réalisé. Le prévu
    vient de `S.plan`, figé au démarrage de la séance : relire les réglages
    courants donnerait une comparaison qui change à chaque montée de niveau.
@@ -209,7 +225,8 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    `repondre()` applique ou défait ces écarts et range la réponse dans la séance
    (`coach.rep`), datée par `maj` pour que `merge()` garde la plus récente. Seule la
    dernière séance propose. Une hausse demande toutes les séries réussies deux
-   séances de suite, et tient en 45 minutes. Une séance légère ne compte jamais
+   séances de suite, ou une seule avec 3 répétitions en réserve, et tient en 45 minutes.
+   Sans réserve (moins de 2 au développé à la barre), pas de hausse. Une séance légère ne compte jamais
    comme une baisse. Quand le repos prévu n'a pas été pris, le Coach le dit et ne
    change pas le réglage. Pas de tendance de poids sans trois pesées dans chacune des
    deux dernières quinzaines, jamais de cause affirmée entre séances et poids.
@@ -225,7 +242,9 @@ touche ou se lit en premier, l'ambre (`--ambre`) réservé à « c'est à toi »
 rouge (`--hot`) aux mises en garde. Titre d'écran 30 px (40 sur l'accueil et la fin
 de séance), groupe 20, texte 17, secondaire 16, jamais moins de 14 hors des
 graphiques : le téléphone se lit posé par terre. Tout passe par les variables de
-`:root`, jamais une couleur en dur dans un composant.
+`:root`, jamais une couleur en dur dans un composant : la version sombre
+(`[data-theme=sombre]`) ne fait que changer ces variables. Les images 3D gardent leur
+fond clair dans les deux.
 Phrases simples, tutoiement, pas de tiret long ni de flèche dans les textes
 affichés.
 
@@ -255,7 +274,7 @@ affichés.
   police sont dans le dépôt et gardées par le service worker. Le lien vidéo est le
   seul élément qui demande le réseau : il pointe sur une recherche, jamais sur une
   vidéo précise, qui finirait par disparaître.
-- Tout exercice ajouté à `PROGRAM` doit recevoir ses images dans `gestes/`, son nom
+- Tout exercice ajouté à `PROGRAM` ou à `CATALOGUE` doit recevoir ses images dans `gestes/`, son nom
   dans la liste de `sw.js`, ses étapes et ses points d'attention.
 - Aucune partie du corps n'est mise de côté : on ajoute du dos sans retirer les
   mollets, c'est une demande explicite de l'utilisateur.

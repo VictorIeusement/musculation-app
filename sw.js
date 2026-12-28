@@ -4,7 +4,9 @@ const CACHE="seances-v18";
 const FILES=["./","./index.html","./manifest.webmanifest","./icone-192.png","./icone-512.png","./polices/figtree.woff2"];
 const ANIMES=["echauffement","developpe-couche","developpe-incline","pompes-poignees","elevations-laterales","dips-banc","rowing-poitrine","oiseau","squat-goblet","pompes-banc",
   "extension-triceps","roue-abdominale","rowing-barre","rowing-unilateral","pullover","tirage-visage","curl-biceps",
-  "souleve-roumain","fente-bulgare","hip-thrust","developpe-militaire","mollets-debout"];
+  "souleve-roumain","fente-bulgare","hip-thrust","developpe-militaire","mollets-debout",
+  "couche-halteres","sol-halteres","epaules-assis","rowing-halteres","fente-arriere","roumain-halteres","pont-fessier",
+  "curl-marteau","triceps-allonge","mollets-une-jambe","ecartement-elastique","dead-bug","elevations-un-bras"];
 const FIXES=["planche","gainage-lateral","etirement-A","etirement-B","etirement-C"];
 const GESTES=[...ANIMES.map(g=>`./gestes/${g}.webp`),...ANIMES.concat(FIXES).map(g=>`./gestes/${g}-fixe.webp`)];
 self.addEventListener("install",e=>{
