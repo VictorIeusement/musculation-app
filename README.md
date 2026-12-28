@@ -5,7 +5,8 @@ guidage exercice par exercice, minuteur avec alerte sonore, historique, et un
 niveau de difficulté qui monte quand la séance devient trop facile.
 
 Site statique, aucune dépendance, aucun build. Le code tient dans `index.html` ; les
-images des exercices sont dans `gestes/`, la police dans `polices/`.
+images des exercices sont dans `gestes/`, le mannequin qu'on fait tourner au doigt
+dans `mannequin.js`, la police dans `polices/`.
 
 ## Déployer
 
