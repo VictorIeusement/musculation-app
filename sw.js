@@ -1,10 +1,10 @@
 /* Incrémenter à chaque version qui change une image, la police ou une icône :
    ces fichiers-là sont servis depuis le cache sans repasser par le réseau. */
-const CACHE="seances-v18";
+const CACHE="seances-v19";
 const FILES=["./","./index.html","./manifest.webmanifest","./icone-192.png","./icone-512.png","./polices/figtree.woff2"];
 const ANIMES=["echauffement","developpe-couche","developpe-incline","pompes-poignees","elevations-laterales","dips-banc","rowing-poitrine","oiseau","squat-goblet","pompes-banc",
   "extension-triceps","roue-abdominale","rowing-barre","rowing-unilateral","pullover","tirage-visage","curl-biceps",
-  "souleve-roumain","fente-bulgare","hip-thrust","developpe-militaire","mollets-debout",
+  "souleve-roumain","fente-bulgare","hip-thrust","developpe-militaire","mollets-debout","mollets-mur",
   "couche-halteres","sol-halteres","epaules-assis","rowing-halteres","fente-arriere","roumain-halteres","pont-fessier",
   "curl-marteau","triceps-allonge","mollets-une-jambe","ecartement-elastique","dead-bug","elevations-un-bras"];
 const FIXES=["planche","gainage-lateral","etirement-A","etirement-B","etirement-C"];
