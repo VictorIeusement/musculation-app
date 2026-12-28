@@ -65,7 +65,7 @@
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body.fige{overflow:hidden}
-  #app,.sheet,#options{font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+  #app,.sheet,#options,#toast{font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
   #app{color:var(--ink);background:var(--concrete);min-height:100vh;max-width:520px;margin:0 auto;
        padding:0 20px calc(100px + env(safe-area-inset-bottom));position:relative;font-size:17px;line-height:1.4}
   button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0}
@@ -99,9 +99,9 @@
   .foot{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;z-index:10;
         padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:var(--concrete);border-top:1px solid var(--line)}
   .foot .deux{margin-top:4px}
-  .nav{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;z-index:10;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  .nav{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;z-index:10;display:flex;
        background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-  .nav button{height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  .nav button{flex:1 1 auto;padding:0 2px;height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
               font-size:14px;font-weight:600;color:var(--steel)}
   .nav button[aria-current]{color:var(--signal);--ic:var(--choix)}
 
@@ -204,7 +204,27 @@
   #options .ligne.hot b{color:var(--hot)}
 
   /* ---------- fin de séance, suivi ---------- */
-  .bravo{background:var(--choix);color:var(--sur-choix);border-radius:var(--r);padding:18px;font-size:23px;font-weight:700;line-height:1.25;margin-top:20px}
+  .points{list-style:none;margin:0;padding:0}
+  .points li{position:relative;padding:11px 0 11px 22px;border-top:1px solid var(--line)}
+  .points li::before{content:"";position:absolute;left:0;top:18px;width:10px;height:10px;box-sizing:border-box;border:2px solid var(--signal);border-radius:50%}
+  .points li.bien::before{background:var(--signal)}
+  .points b,.fait b{display:block;font-size:17px;font-weight:650}
+  .points span,.fait span,.fait p{display:block;font-size:16px;line-height:1.4;color:var(--steel);margin-top:2px}
+  .fait{padding:12px 0;border-top:1px solid var(--line)}
+  .fait.test{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}
+  .fait.test strong{font-size:17px;color:var(--signal)}
+  .fait.test p,.fait.test span{grid-column:1/-1}
+  .fait.test span{color:var(--ink)}
+  .prop{background:var(--choix);border-radius:var(--r);padding:14px 18px 16px;margin-top:10px}
+  .prop>b{font-size:18px;font-weight:700;color:var(--sur-choix)}
+  .prop>p{font-size:17px;font-weight:500;margin-top:4px}
+  .prop>span{display:block;font-size:16px;line-height:1.4;color:var(--ink-soft);margin-top:6px}
+  .prop .deux{align-items:center}
+  .prop .deux strong{color:var(--sur-choix)}
+  .choix2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+  .choix2 button{min-height:52px;border-radius:14px;border:1.5px solid var(--bord);background:var(--surface);font-size:17px;font-weight:600}
+  .choix2 .oui{border-color:var(--signal);background:var(--signal);color:var(--sur-signal);font-weight:700}
+  .gline select{min-height:48px;padding:8px 12px;border:1.5px solid var(--bord);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:17px}
   .mois{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
   .mois span{height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--steel)}
   .mois .on{background:var(--signal);color:var(--sur-signal);font-weight:700}
@@ -620,6 +640,7 @@ const IC={
   agenda:'<path class="f" d="M4 6h16v14H4z"/><path d="M4 10h16M8 3.5v4M16 3.5v4M8.5 15l2.2 2.2 4.3-4.4"/>',
   courbe:'<path class="f" d="M4 14h3.4v6H4zM10.3 10h3.4v10h-3.4zM16.6 6H20v14h-3.4z"/><path d="M4 9l6-4.5 3.5 1.5L19 2.5"/>',
   reglages:'<path d="M4 8h7M17 8h3M4 16h3M13 16h7"/><circle class="f" cx="14" cy="8" r="3"/><circle class="f" cx="10" cy="16" r="3"/>',
+  sifflet:'<circle class="f" cx="9" cy="14" r="6"/><path d="M9 8h12v4h-6.4M9 13.9v.2M14 2.8v2M18.2 3.4l-1 1.6"/>',
   chrono:'<circle class="f" cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5M12 3v3M18 6.5l1.5 1.5"/>',
   geste:'<circle class="f" cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
   retour:'<path d="M15 5l-7 7 7 7"/>',
@@ -631,7 +652,7 @@ const ic=(k,t)=>`<svg class="ic" aria-hidden="true" width="${t||22}" height="${t
    2. DONNÉES
    ========================================================= */
 const KEY="workout:data";
-const BLANK={history:[],weights:{},reps:{},dur:{},rest:{},level:{},deleted:{},nextIdx:0,gear:null,cur:null,body:[],bodyFrom:0,balanceAt:0,balanceLiee:false};
+const BLANK={history:[],weights:{},reps:{},dur:{},rest:{},level:{},deleted:{},nextIdx:0,gear:null,cur:null,body:[],bodyFrom:0,tests:[],balanceAt:0,balanceLiee:false};
 let DATA=JSON.parse(JSON.stringify(BLANK));
 let persistent=true;
 
@@ -643,7 +664,9 @@ const nombre=x=>typeof x==="number"&&isFinite(x);
 const seanceValide=s=>estObjet(s)&&nombre(s.d)&&s.d>0&&typeof s.id==="string"
   &&nombre(s.mins)&&nombre(s.vol)&&(s.lvl==null||nombre(s.lvl))
   &&(s.log==null||(Array.isArray(s.log)&&s.log.every(estObjet)))
-  &&(s.events==null||(Array.isArray(s.events)&&s.events.every(estObjet)));
+  &&(s.events==null||(Array.isArray(s.events)&&s.events.every(estObjet)))
+  &&(s.coach==null||(estObjet(s.coach)&&(s.coach.rep==null||(estObjet(s.coach.rep)&&Object.values(s.coach.rep).every(x=>estObjet(x)
+    &&(x.lignes==null||Array.isArray(x.lignes))&&(x.chg==null||(Array.isArray(x.chg)&&x.chg.every(estObjet))))))));
 
 async function load(){
   let raw=null;
@@ -695,14 +718,14 @@ function trimDeleted(d){
 }
 function merge(a,b){
   const seen={}, dead=Object.assign({},a.deleted||{},b.deleted||{});
-  [].concat(b.history||[],a.history||[]).forEach(s=>{ if(s&&s.d&&!dead[s.d]&&(!seen[s.d]||(s.avis&&!seen[s.d].avis))) seen[s.d]=s; });
+  [].concat(b.history||[],a.history||[]).forEach(s=>{ if(s&&s.d&&!dead[s.d]&&(!seen[s.d]||(s.maj||0)>(seen[s.d].maj||0)||(s.avis&&!seen[s.d].avis))) seen[s.d]=s; });
   const newer=(a.updated||0)>=(b.updated||0)?a:b, older=newer===a?b:a;
   const both=k=>Object.assign({},older[k]||{},newer[k]||{});
   return {
     history:Object.keys(seen).map(k=>seen[k]).sort((x,y)=>y.d-x.d),
     weights:both("weights"), reps:both("reps"), dur:both("dur"), rest:both("rest"), level:both("level"),
     deleted:trimDeleted(dead),
-    body:fusionCorps(a.body,b.body),
+    body:fusionCorps(a.body,b.body), tests:fusionTests(a.tests,b.tests),
     bodyFrom:(newer.bodyFrom!=null?newer.bodyFrom:older.bodyFrom)||0,
     gear:newer.gear||older.gear,
     nextIdx:newer.nextIdx!=null?newer.nextIdx:0,
@@ -924,6 +947,7 @@ function lireExport(txt){
   if(d.deleted!=null&&!estObjet(d.deleted)) throw new Error("deleted");
   if(d.body!=null&&!(Array.isArray(d.body)&&d.body.every(m=>estObjet(m)&&nombre(m.d)
      &&["kg","fat","fatpc","muscle","water","bone"].every(c=>m[c]==null||nombre(m[c]))))) throw new Error("body");
+  if(d.tests!=null&&!(Array.isArray(d.tests)&&d.tests.every(testValide))) throw new Error("tests");
   ["updated","nextIdx","bodyFrom"].forEach(k=>{ if(d[k]!=null&&!(nombre(d[k])&&d[k]>=0)) throw new Error(k); });
   const g=d.gear, disques=l=>Array.isArray(l)&&l.every(p=>estObjet(p)&&nombre(p.w)&&p.w>0&&nombre(p.n));
   if(g!=null&&!(estObjet(g)&&nombre(g.bar)&&disques(g.plates)
@@ -1149,13 +1173,14 @@ const REPS_MINI=5, HORS_ATTEINTE=0.75;
 function dernierFait(pid,e){
   const h=DATA.history.find(x=>x.id===pid&&!x.leger&&(x.log||[]).some(l=>l.n===e.n&&l.r>0)); if(!h) return null;
   const s=h.log.filter(l=>l.n===e.n&&l.r>0), w=Math.max(...s.map(l=>l.w||0)), haut=s.filter(l=>(l.w||0)===w);
-  return {w, s:haut, moy:haut.reduce((a,l)=>a+l.r,0)/haut.length, max:Math.max(...haut.map(l=>l.r)), min:Math.min(...haut.map(l=>l.r))};
+  return {h, w, s:haut, moy:haut.reduce((a,l)=>a+l.r,0)/haut.length, max:Math.max(...haut.map(l=>l.r)), min:Math.min(...haut.map(l=>l.r))};
 }
 function calerSurLeFait(){
   let change=false;
   PROGRAM.forEach(p=>p.ex.forEach(e=>{
     if(e.type!=="reps") return;
-    const f=dernierFait(p.id,e); if(!f) return;
+    const f=dernierFait(p.id,e);
+    if(!f||f.h.coach) return;                 // depuis l'onglet Coach, c'est une proposition, pas une correction
     const k=wKey(p.id,e), marge=(e.reps||0)+MAX_REPS;
     if((e.load==="bar"||e.load==="db")&&f.w>0){
       const w=getW(p.id,e);
@@ -1209,12 +1234,15 @@ function prochaine(){
   const r=repriseEnCours();
   return r&&r.corps&&!r.refusee?SEANCES.indexOf(CORPS):nextSession();
 }
-/* Deuxième palier de la séance de reprise : après deux séances, ou dès qu'elle a
-   paru facile ; jamais juste après l'avoir trouvée trop dure. */
+/* Deuxième palier de la séance de reprise : seulement s'il a été accepté dans
+   l'onglet Coach. La réponse la plus récente fait foi. */
 function palier2(){
-  const h=DATA.history.filter(x=>x.id==="R"), r=repriseEnCours();
-  if(!h.length||h[0].avis==="dur") return false;
-  return h[0].avis==="facile"||(r?r.faites:h.length)>=2;
+  for(const h of DATA.history){
+    if(h.id!=="R") break;                             // une autre séance : la reprise d'après repart du début
+    const x=h.coach&&h.coach.rep&&h.coach.rep.palier;
+    if(x&&x.etat==="ok") return !!x.ap;
+  }
+  return false;
 }
 const legerParDefaut=()=>{ const r=repriseEnCours(); return !!r&&!r.refusee; };
 
@@ -1621,7 +1649,7 @@ async function finish(){
      compte à part, dans `volumeCorps()`. */
   const vol=volumeExterne(S.log);
   const sets=S.log.filter(l=>l.load!=="none").length;
-  const entree={d:Date.now(), id:S.p.id, name:S.p.name, mins, vol, sets,
+  const entree={coach:{rep:{}}, d:Date.now(), id:S.p.id, name:S.p.name, mins, vol, sets,
                 lvl:levelOf(S.p.id), log:S.log, events:S.events};
   if(S.v){ entree.ex=S.v.ex; if(S.v.leger) entree.leger=true; if(S.v.court) entree.court=true; }
   DATA.history.unshift(entree);
@@ -1629,7 +1657,7 @@ async function finish(){
   if(!S.p.corps) DATA.nextIdx=(S.idx+1)%PROGRAM.length;   // la reprise ne fait pas avancer le cycle
   /* `S` se ferme AVANT la sauvegarde : tant qu'il vit, un rendu qui passe par là
      remettrait « en cours » une séance déjà enregistrée. */
-  DATA.cur=null; S=null; bilanFin=null;
+  DATA.cur=null; S=null;
   if(!entree.leger) calerSurLeFait();
   ecran={k:"bilan",h:entree,frais:true}; render(); scrollTo(0,0);
   await save();
@@ -1827,17 +1855,18 @@ const jourLong=d=>{ const t=new Date(d).toLocaleDateString("fr-FR",{weekday:"lon
 const minuit=t=>{ const d=new Date(t); d.setHours(0,0,0,0); return d.getTime(); };
 const joursDepuis=t=>Math.round((minuit(Date.now())-minuit(t))/86400000);
 
-const nav=a=>`<nav class="nav" aria-label="Navigation">${[["accueil","haltere","Aujourd'hui"],["programme","agenda","Programme"],["suivi","courbe","Suivi"],["reglages","reglages","Réglages"]]
+const nav=a=>`<nav class="nav" aria-label="Navigation">${[["accueil","haltere","Aujourd'hui"],["programme","agenda","Programme"],["coach","sifflet","Coach"],["suivi","courbe","Suivi"],["reglages","reglages","Réglages"]]
   .map(([k,i,n])=>`<button data-nav="${k}"${k===a?' aria-current="page"':""}>${ic(i,26)}${n}</button>`).join("")}</nav>`;
 const retour=(k,n)=>`<div class="haut"><button class="lien" data-nav="${k}">${ic("retour")}${n}</button></div>`;
 
 let ecran={k:"accueil"};
 const ECRANS={accueil:renderHome, programme:renderProgramme, seance:renderSeance, court:renderCourt, fiche:renderFiche,
               suivi:renderBody, bilan:()=>renderDone(ecran.h,ecran.frais),
-              reglages:renderReglages, gear:renderGear, sauvegarde:renderSauvegarde, balance:renderBalance};
+              reglages:renderReglages, gear:renderGear, sauvegarde:renderSauvegarde, balance:renderBalance,
+              coach:renderCoach, pourquoi:renderPourquoi, conseils:renderConseils, tests:renderTests, testsaisie:renderTestSaisie, prudence:renderPrudence};
 /* Un onglet revient toujours à l'accueil. Les autres écrans retiennent d'où l'on
    vient (`de`) et à quelle hauteur (`y`). */
-const ONGLETS=["accueil","programme","suivi","reglages"];
+const ONGLETS=["accueil","programme","coach","suivi","reglages"];
 function aller(k,plus){
   const venu=ONGLETS.includes(k)?null:k===ecran.k?{de:ecran.de,y:ecran.y}:{de:ecran,y:scrollY};
   ecran=Object.assign({k},venu,plus); render(); scrollTo(0,0);
@@ -1878,7 +1907,7 @@ function retourArriere(){
 }
 /* Une synchronisation terminée en fond ne redessine pas un formulaire en cours
    de saisie : ce qu'on y tape serait perdu. */
-function rafraichir(){ if(!S&&!["gear","sauvegarde","bilan","court"].includes(ecran.k)) render(); }
+function rafraichir(){ if(!S&&!["gear","sauvegarde","bilan","court","testsaisie"].includes(ecran.k)) render(); }
 
 function listeExos(p,leger,n){
   return vrais(p).slice(0,n).map(e=>`<button class="ligne" data-fiche="${esc(e.n)}"><b>${esc(e.n)}</b><span class="dr">${paramsOf(p.id,e,leger)}</span>${e.duo&&p.ex.some(x=>x.n===e.duo)?`<span class="so">En alternance avec ${esc(e.duo)}</span>`:""}</button>`).join("");
@@ -2478,66 +2507,359 @@ function readGear(){
   if(el("s-url")) DATA.sync={url:el("s-url").value.trim().replace(/\/$/,""), key:el("s-key").value.trim()};
 }
 
-/* Un seul fait, vérifiable, plutôt qu'un score : ce qui a monté depuis la
-   dernière fois où cet exercice a été fait en vraie charge. S'il n'y a rien,
-   on dit ce qui est vrai : être venu. */
-function progres(h){
-  const avant=DATA.history.filter(x=>x.d<h.d), serie=(x,n)=>(x.log||[]).filter(l=>l.n===n);
-  const moyenne=(s,k)=>s.reduce((a,l)=>a+(l[k]||0),0)/s.length, max=s=>Math.max(...s.map(l=>l.w||0));
-  let best=null;
-  if(!h.leger) [...new Set((h.log||[]).filter(l=>l.load!=="none").map(l=>l.n))].forEach(n=>{
-    const s=serie(h,n), a=avant.find(x=>!x.leger&&serie(x,n).length); if(!a) return;
-    const p=serie(a,n); let gain=0, txt="";
-    if(s[0].t==="time"){
-      const d=Math.round(moyenne(s,"d")-moyenne(p,"d")); gain=d/Math.max(1,moyenne(p,"d"));
-      if(d<3) return; txt=`${d} secondes de plus par série que la dernière fois`;
-    } else if(max(s)>max(p)){ gain=max(s)/Math.max(1,max(p))-1+1; txt=`${fmt(max(s))} kg, ${fmt(Math.round((max(s)-max(p))*10)/10)} de plus que la dernière fois`; }
-    else if(max(s)===max(p)){
-      const d=Math.floor(moyenne(s,"r")-moyenne(p,"r")+0.01); if(d<1) return;
-      gain=d/Math.max(1,moyenne(p,"r")); txt=`${pl(d,"répétition")} de plus par série que la dernière fois`;
-    } else return;
-    if(!best||gain>best.gain) best={gain,txt:`${n} : ${txt}`};
-  });
-  if(best) return best.txt;
-  const m=seancesDuMois().filter(x=>x.d<=h.d).length;
-  if(!avant.length) return "Première séance enregistrée.";
-  const j=Math.round((h.d-avant[0].d)/86400000);
-  if(j>=14) return `Te revoilà, après ${j} jours. Le plus dur est fait.`;
-  return m>1?`${m} séances ce mois-ci.`:"Première séance du mois.";
+/* =========================================================
+   6 bis. COACH
+   Après chaque séance, l'app dit ce qu'elle retient et propose au plus quelques
+   changements, chacun avec sa raison. Rien ne s'applique sans « Accepter ».
+   Tout se calcule ici, à la lecture, à partir de l'historique et des pesées. Seules
+   les RÉPONSES s'enregistrent, dans la séance : `coach.rep`, par clé.
+   ========================================================= */
+/* Une synchronisation remplace les objets de l'historique : l'écran garde une
+   séance en main, et y écrire une réponse la perdrait. */
+const vivant=h=>DATA.history.find(x=>x.d===h.d)||h;
+const seriesDe=(h,n)=>(h.log||[]).filter(l=>l.n===n);
+const moyenneDe=(s,k)=>s.length?s.reduce((a,l)=>a+(l[k]||0),0)/s.length:0;
+const mesureDe=l=>l.t==="time"||(l.t==null&&l.d!=null)?["d","pd"]:["r","pr"];
+const TENU_REPOS=0.75, CHUTE=0.75, REPOS_PLUS=15;
+
+/* Toutes les séries prévues, au moins à l'objectif et à la charge prévue. */
+function tenu(h,e){
+  const s=seriesDe(h,e.n), v=varianteDe(seanceDe(h.id),h).ex.find(x=>x.n===e.n);
+  return !!v&&s.length>=v.sets&&s.every(l=>{ const [k,p]=mesureDe(l);
+    return l[p]!=null&&(l[k]||0)>=l[p]-(k==="d"?1:0)&&(l.w||0)>=(l.pw||0); });
+}
+function reposDe(s){
+  const u=s.filter(l=>l.rest>0&&l.prest>0); if(!u.length) return null;
+  const fait=Math.round(moyenneDe(u,"rest")), prevu=Math.round(moyenneDe(u,"prest"));
+  return {fait, prevu, court:fait<prevu*TENU_REPOS};
 }
 
-/* « Comment c'était ? » règle la suite. L'état des réglages d'avant la réponse
-   est gardé : changer d'avis repart de lui, au lieu d'empiler les crans. */
-let bilanFin=null;
-const reglagesDe=()=>JSON.stringify({w:DATA.weights,r:DATA.reps,d:DATA.dur,t:DATA.rest,l:DATA.level});
-function remettre(txt){ const v=JSON.parse(txt); DATA.weights=v.w; DATA.reps=v.r; DATA.dur=v.d; DATA.rest=v.t; DATA.level=v.l; }
-function donnerAvis(a){
-  const h=ecran.h, p=seanceDe(h.id);
-  if(!bilanFin||bilanFin.d!==h.d) bilanFin={d:h.d, regl:reglagesDe(), obj:p.ex.map(e=>objectif(p.id,e,false)), plein};
-  remettre(bilanFin.regl); refuserReprise(false); if(bilanFin.plein) refuserReprise(true);
-  const noms=[...new Set((h.log||[]).map(l=>l.n))];
-  if(h.id==="R"){}                       // `palier2()` lit la réponse
-  else if(h.leger){ if(a==="facile") refuserReprise(true); }
-  else if(a==="facile") raiseLevel(p.id,h.court?noms:null);
-  else if(a==="dur") baisseSeance(p.id,noms,h);
-  h.avis=a; save();
+/* ---- ce que la séance montre ---- */
+function gainDe(h){
+  const avant=DATA.history.filter(x=>x.d<h.d); let best=null;
+  if(h.leger) return null;
+  [...new Set((h.log||[]).filter(l=>l.load!=="none").map(l=>l.n))].forEach(n=>{
+    const s=seriesDe(h,n), a=avant.find(x=>!x.leger&&seriesDe(x,n).length); if(!a) return;
+    const p=seriesDe(a,n), max=x=>Math.max(...x.map(l=>l.w||0)); let gain=0, txt="";
+    if(mesureDe(s[0])[0]==="d"){
+      const d=Math.round(moyenneDe(s,"d")-moyenneDe(p,"d")); if(d<3) return;
+      gain=d/Math.max(1,moyenneDe(p,"d")); txt=`${d} secondes de plus par série`;
+    } else if(max(s)>max(p)){ gain=max(s)/Math.max(1,max(p)); txt=`${fmt(Math.round((max(s)-max(p))*10)/10)} kg de plus`; }
+    else if(max(s)===max(p)){
+      const d=Math.floor(moyenneDe(s,"r")-moyenneDe(p,"r")+0.01); if(d<1) return;
+      gain=d/Math.max(1,moyenneDe(p,"r")); txt=`${pl(d,"répétition")} de plus par série`;
+    } else return;
+    if(!best||gain>best.gain) best={gain, t:`${n} : ${txt}`, x:`${detailSeries(s)}. La dernière fois : ${detailSeries(p)}.`};
+  });
+  return best;
 }
-function suiteAvis(h){
-  const p=seanceDe(h.id), r=repriseEnCours();
-  if(!h.avis||!bilanFin||bilanFin.d!==h.d) return "";
-  if(h.id==="R") return `<p class="texte">${r&&r.corps?(palier2()?"La prochaine séance de reprise monte d'un petit cran.":"La prochaine séance de reprise garde les mêmes charges."):"La suite revient aux séances A, B, C, en version légère."}</p>`;
-  if(h.leger) return `<p class="texte">${h.avis==="facile"?"La prochaine séance reprend tes charges d'avant.":r&&!r.refusee?"La prochaine séance reste légère.":"La reprise est finie : la prochaine séance revient à tes charges. Tu peux toujours choisir « Plus léger »."}</p>`;
-  if(h.avis==="bien") return `<p class="texte">On garde les mêmes objectifs.</p>`;
-  const l=p.ex.map((e,k)=>{ const a=bilanFin.obj[k], b=objectif(p.id,e,false), t=[];
-    if(a.w!==b.w) t.push(`${fmt(b.w)} kg au lieu de ${fmt(a.w)}`);
-    if(a.r!==b.r) t.push(`${b.r} répétitions au lieu de ${a.r}`);
-    if(a.d!==b.d) t.push(`${b.d} s au lieu de ${a.d}`);
-    if(a.rest!==b.rest) t.push(`récupération ${b.rest} s au lieu de ${a.rest}`);
-    return t.length?`<div class="ligne"><b>${esc(e.n)}</b><span></span><span class="so">${t.join(", ")}</span></div>`:""; }).join("");
-  return `<div class="section-h">La prochaine séance ${p.id}</div>${l||`<p class="empty">Rien ne peut bouger avec ce matériel.</p>`}`;
+function retenir(h){
+  const out=[], b=bilan(h), prec=DATA.history.find(x=>x.d<h.d), g=gainDe(h);
+  const ecart=prec?Math.round((h.d-prec.d)/JOUR):null;
+  const sem=DATA.history.filter(x=>x.d<=h.d&&h.d-x.d<7*JOUR).length;
+  if(g) out.push({bien:1,t:g.t,x:g.x});
+  else if(ecart==null) out.push({bien:1,t:"Première séance enregistrée",x:"Les comparaisons commencent à la prochaine."});
+  else if(ecart>=14) out.push({bien:1,t:`Te revoilà, après ${ecart} jours`,x:"Le plus dur est fait."});
+  else if(sem>=2) out.push({bien:1,t:`${sem} séances en une semaine`,x:"C'est le bon rythme, même en version courte."});
+  if(b){
+    const faits=b.lignes.filter(l=>!l.vide), ok=faits.filter(l=>l.ajuste||(l.taux!=null&&l.taux>=0.995)), passes=b.lignes.length-faits.length;
+    if(faits.length&&ok.length) out.push({bien:1,
+      t:ok.length===faits.length?"Tu as tenu toutes tes séries":`${ok.length} exercice${ok.length>1?"s":""} sur ${faits.length} au niveau prévu`,
+      x:pl(faits.length,"exercice")+(faits.length>1?" faits":" fait")+(passes?`, ${passes} passé${passes>1?"s":""}.`:".")});
+    const bas=faits.filter(l=>!l.ajuste&&l.taux!=null&&l.taux<0.9).sort((x,y)=>x.taux-y.taux)[0];
+    if(bas){
+      const s=seriesDe(h,bas.n), r=reposDe(s);
+      out.push({t:`${bas.n} : ${detailSeries(s)}`,
+        x:`Objectif : ${bas.cible}.`+(r&&r.court?` Tu as repris après ${r.fait} s au lieu de ${r.prevu}.`:"")});
+    }
+    const r=reposDe((h.log||[]).filter(l=>l.load!=="none"));
+    if(out.length<3&&r&&r.court) out.push({t:"Repos un peu courts",x:`${r.fait} s en moyenne, pour ${r.prevu} prévues.`});
+  }
+  return out.slice(0,3);
 }
+
+/* ---- ce qu'elle propose ---- */
+const CHAMPS=["weights","reps","dur","rest"];
+const LIRE={weights:getW,reps:getR,dur:getD,rest:getRest};
+/* Joue un changement sur les réglages, relève ce qu'il a touché, puis remet tout. */
+function essai(p,fn){
+  const garde=JSON.stringify([DATA.weights,DATA.reps,DATA.dur,DATA.rest,DATA.level]);
+  const releve=()=>p.ex.map(e=>CHAMPS.map(c=>LIRE[c](p.id,e)));
+  const min0=estimate(p), av=releve(); fn(); const ap=releve(), min1=estimate(p);
+  [DATA.weights,DATA.reps,DATA.dur,DATA.rest,DATA.level]=JSON.parse(garde);
+  const chg=[];
+  p.ex.forEach((e,i)=>CHAMPS.forEach((c,j)=>{ if(av[i][j]!==ap[i][j]) chg.push({c,n:e.n,k:wKey(p.id,e),av:av[i][j],ap:ap[i][j]}); }));
+  return {chg, trop:min1>45&&min1>min0, min:min1-min0};
+}
+function phraseChg(p,chg,n){
+  const e=p.ex.find(x=>x.n===n), v=c=>chg.find(x=>x.n===n&&x.c===c), w=v("weights"), r=v("reps"), d=v("dur"), t=v("rest"), o=[];
+  if(w) o.push(`${fmt(w.ap)} kg${e.load==="db"&&!e.uni?" par haltère":""} au lieu de ${fmt(w.av)}`+(r?`, pour ${r.ap} répétitions`:""));
+  else if(r) o.push(`Vise ${r.ap} répétitions au lieu de ${r.av}`);
+  if(d) o.push(`Tiens ${d.ap} s au lieu de ${d.av}`);
+  if(t) o.push(`${t.ap} s de repos au lieu de ${t.av}`);
+  return o.join(". ")+".";
+}
+function propEx(p,e,sens,raison,deduit,fn){
+  let u=essai(p,fn);
+  if(u.trop&&sens==="haut") u=essai(p,()=>{ fn();   // tenir en 45 minutes, comme `raiseLevel()`
+    for(let g=0;estimate(p)>45&&g<60;g++){
+      const x=p.ex.filter(q=>q.n!==e.n&&q.rest>0&&getRest(p.id,q)>restFloor(q)).sort((a,b)=>getRest(p.id,b)-getRest(p.id,a))[0];
+      if(!x) return; cutRest(p.id,x);
+    } });
+  const mien=u.chg.filter(c=>c.n===e.n);
+  /* Monter en rognant le repos irait contre le conseil de le prendre en entier. */
+  if(u.trop||!mien.length||(sens==="haut"&&mien.every(c=>c.c==="rest"))) return null;
+  const autres=[...new Set(u.chg.filter(c=>c.n!==e.n).map(c=>c.n))];
+  return {cle:"ex:"+e.n, sens, n:e.n, titre:e.n, quoi:phraseChg(p,mien,e.n), raison, deduit, chg:u.chg,
+    lignes:[...autres.map(n=>`Pour tenir en 45 minutes, ${n} : ${phraseChg(p,u.chg,n)}`),
+            autres.length?"Le reste ne bouge pas.":"Les autres exercices ne bougent pas."]};
+}
+function propositions(h0){
+  const h=vivant(h0), rep=(h.coach&&h.coach.rep)||{}, out=Object.keys(rep).map(cle=>Object.assign({},rep[cle],{cle}));
+  if(!DATA.history[0]||DATA.history[0].d!==h.d) return out;      // seule la dernière séance propose
+  const p=seanceDe(h.id), r=repriseEnCours(), neuf=x=>{ if(x&&!rep[x.cle]) out.push(x); };
+  if(!p) return out;
+
+  if(p.corps){                                       // séance de reprise : un seul palier
+    if(!r||!r.corps) return out;
+    const faits=vrais(p).filter(e=>seriesDe(h,e.n).length), haut=palier2();
+    const recents=DATA.history.slice(0,r.faites).filter(x=>x.id==="R");
+    const lignes=vrais(p).filter(e=>e.s2).map(e=>{ const x=Object.assign({},e,haut?null:e.s2);
+      return `${e.n} : ${x.type==="time"?x.dur+" s":x.reps+" répétitions"}${x.load==="bar"||x.load==="db"?" à "+fmt(x.def)+" kg":""}.`; });
+    if(haut&&h.avis==="dur") neuf({cle:"palier",sens:"bas",ap:false,titre:"Redescendre d'un petit cran",quoi:"Tu reprends les charges de la première séance de reprise.",
+      raison:"Tu as trouvé la séance trop dure.",deduit:"La reprise sert à réhabituer le corps. Une séance facile compte autant.",lignes});
+    else if(!haut&&h.avis!=="dur"&&(h.avis==="facile"||(recents.length>=2&&!recents.some(x=>x.avis==="dur")&&faits.length>=4&&faits.filter(e=>!tenu(h,e)).length<2)))
+      neuf({cle:"palier",sens:"haut",ap:true,titre:"Monter d'un petit cran",quoi:"Rowing sur banc à 8 kg par haltère, squat goblet à 12 kg.",
+        raison:h.avis==="facile"?"Tu as trouvé la séance trop facile.":"Tes séances de reprise passent bien.",
+        deduit:"Ton corps se réhabitue. Garde quand même 3 ou 4 répétitions en réserve.",lignes});
+    return out;
+  }
+  if(h.leger){
+    if(h.avis==="facile"&&r&&!r.refusee) neuf({cle:"plein",sens:"haut",titre:"Reprendre tes charges d'avant",quoi:"La prochaine séance n'est plus allégée.",
+      raison:"Tu as trouvé la séance légère trop facile.",deduit:"Tu peux arrêter la reprise plus tôt que prévu.",lignes:["Toutes tes séries reviennent, avec tes réglages d'avant l'arrêt."]});
+    return out;
+  }
+  if(r&&!r.refusee) return out;                      // la suite est déjà allégée
+
+  const noms=vrais(p).filter(e=>seriesDe(h,e.n).length).map(e=>e.n), ev=h.events||[];
+  if(h.avis==="dur"){
+    const u=essai(p,()=>baisseSeance(p.id,noms,h)), qui=[...new Set(u.chg.map(c=>c.n))];
+    if(qui.length) neuf({cle:"seance",sens:"bas",titre:"Alléger la prochaine fois",quoi:`Un cran de moins sur ${pl(qui.length,"exercice")}.`,
+      raison:"Tu as trouvé la séance trop dure.",deduit:"Mieux vaut une séance un peu plus facile qu'une séance repoussée.",chg:u.chg,lignes:qui.map(n=>`${n} : ${phraseChg(p,u.chg,n)}`)});
+    return out;
+  }
+  const bas=[], haut=[], facile=ev.some(x=>x.t==="facile"), allege=ev.filter(x=>x.t==="dur").map(x=>x.n);
+  vrais(p).filter(e=>noms.includes(e.n)&&!allege.includes(e.n)).forEach(e=>{
+    const s=seriesDe(h,e.n), [k,pk]=mesureDe(s[0]), but=s[0][pk]; if(!(but>0)) return;
+    const moy=moyenneDe(s,k), un=s[0][k]||0, fin=s[s.length-1][k]||0, repos=reposDe(s), unite=k==="d"?"secondes":"répétitions";
+    const chute=s.length>1&&fin<=un*CHUTE&&fin<but;
+    if(chute||moy<but*HORS_ATTEINTE){
+      if(repos&&repos.court) return;                 // le réglage est bon, c'est le repos qui n'a pas été pris : `retenir()` le dit
+      let x=null;
+      if(chute&&un>=but*0.9&&!e.duo&&repos&&getRest(p.id,e)<e.rest+30)
+        x=propEx(p,e,"bas","Tes séries baissent vite, alors que tu prends ton repos.","La première série passe, les suivantes tombent. La charge est bonne, il faut souffler plus longtemps.",
+          ()=>{ DATA.rest[wKey(p.id,e)]=getRest(p.id,e)+REPOS_PLUS; });
+      if(!x&&moy<but*HORS_ATTEINTE)
+        x=propEx(p,e,"bas",`Tu as fait ${detailSeries(s)}, pour ${but} ${unite} prévues.`,"L'objectif est trop haut pour l'instant. Un objectif tenable fait progresser plus vite.",
+          ()=>{ if(k==="d") DATA.dur[wKey(p.id,e)]=Math.max(15,Math.round(moy/5)*5); else DATA.reps[wKey(p.id,e)]=Math.max(REPS_MINI,Math.max(...s.map(l=>l.r||0))); });
+      if(x) bas.push([moy/but,x]);
+      return;
+    }
+    if(facile||!tenu(h,e)||(k==="r"?getR(p.id,e):getD(p.id,e))!==but) return;
+    if((e.load==="bar"||e.load==="db")&&getW(p.id,e)!==s[s.length-1].w) return;
+    const prec=DATA.history.slice(1).find(x=>x.id===h.id&&!x.leger&&!x.court&&seriesDe(x,e.n).length);
+    const deux=!h.court&&prec&&tenu(prec,e)&&(seriesDe(prec,e.n)[0].w||0)===(s[0].w||0);
+    if(!deux&&h.avis!=="facile") return;
+    haut.push(()=>propEx(p,e,"haut",deux?"Toutes tes séries sont réussies, deux séances de suite.":"Toutes tes séries sont réussies, et tu as trouvé la séance trop facile.",
+      "Tu as de la marge. On gagne des répétitions d'abord. Une fois en haut, la charge monte et les répétitions redescendent.",()=>levelUp(p.id,[e.n])));
+  });
+  const place=(sens,n)=>n-out.filter(x=>x.sens===sens).length;
+  bas.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).filter(x=>!rep[x.cle]).slice(0,Math.max(0,place("bas",1))).forEach(neuf);
+  let reste=place("haut",h.avis==="facile"?3:1);
+  for(const f of haut){ if(reste<=0) break; const x=f(); if(x&&!rep[x.cle]){ neuf(x); reste--; } }
+  return out;
+}
+/* etat : "ok" applique, "non" garde comme avant, null annule la réponse. */
+function repondre(h0,cle,etat){
+  const h=vivant(h0), x=propositions(h).find(q=>q.cle===cle); if(!x) return;
+  const pose=v=>(x.chg||[]).forEach(c=>{ if(CHAMPS.includes(c.c)&&nombre(c[v])&&(v==="ap"||DATA[c.c][c.k]===c.ap)) DATA[c.c][c.k]=c[v]; });
+  if(!h.coach) h.coach={}; if(!h.coach.rep) h.coach.rep={};
+  if(x.etat==="ok"&&etat!=="ok"){ pose("av"); if(cle==="plein") refuserReprise(false); }
+  if(etat==="ok"&&x.etat!=="ok"){ pose("ap"); if(cle==="plein") refuserReprise(true); }
+  if(etat){ const {cle:_,...y}=x; h.coach.rep[cle]=Object.assign(y,{etat}); } else delete h.coach.rep[cle];
+  h.maj=Date.now(); save();
+}
+
+/* ---- sur quatre semaines ---- */
+const MOIS=28*JOUR;
+function comparer(n){
+  const u=DATA.history.filter(h=>!h.leger&&h.id!=="R"&&seriesDe(h,n).length).slice(0,2);
+  if(u.length<2||Date.now()-u[0].d>MOIS) return null;
+  const [a,b]=u.map(h=>seriesDe(h,n)), k=mesureDe(a[0])[0], w=s=>Math.max(...s.map(l=>l.w||0));
+  if(k==="r"&&w(a)!==w(b)) return w(a)>w(b)?"monte":"allégé";
+  const d=moyenneDe(a,k)-moyenneDe(b,k), s=k==="d"?5:1;
+  return d>=s?"monte":d<=-s?"baisse":"stable";
+}
+const GROUPES=[["dos",/\bdos\b|dorsal|trap/],["pectoraux",/pector/],["avant des cuisses",/quadri/],["arrière des cuisses",/arrière des cuisses/],["fessiers",/fess/],
+  ["mollets",/mollet/],["épaules",/épaule/],["biceps",/biceps/],["triceps",/triceps/],["ventre",/abdo|obliq/]];
+const TIRE=/\bdos\b|dorsal|trap|biceps|arrière des épaules/, POUSSE=/pector|triceps|^épaules/;
+function muscles28(){
+  const u=DATA.history.filter(h=>Date.now()-h.d<MOIS), n={}; let tire=0, pousse=0;
+  if(u.length<3) return {peu:3-u.length};
+  u.forEach(h=>(h.log||[]).forEach(l=>{
+    const e=l.load!=="none"&&exerciceParNom(l.n); if(!e||!e.mus) return;
+    GROUPES.forEach(([g,x])=>{ if(x.test(e.mus)) n[g]=(n[g]||0)+1; });
+    if(TIRE.test(e.mus)) tire++; else if(POUSSE.test(e.mus)) pousse++;
+  }));
+  return {tire, pousse, vides:GROUPES.filter(([g])=>!n[g])};
+}
+/* Deux quinzaines, trois pesées dans chacune, sinon rien : une pesée seule bouge
+   d'un à deux kilos dans la journée. */
+function poids28(){
+  const t=Date.now(), m=mesuresRetenues().filter(x=>x.kg!=null&&t-x.d<MOIS).sort((a,b)=>a.d-b.d);
+  for(let i=1;i<m.length;i++) if(m[i].muscle!=null&&m[i-1].muscle!=null&&Math.abs(m[i].muscle-m[i-1].muscle)>5&&Math.abs(m[i].kg-m[i-1].kg)<4) return {rupture:true};
+  const A=m.filter(x=>t-x.d<14*JOUR), B=m.filter(x=>t-x.d>=14*JOUR);
+  if(A.length<3||B.length<3) return null;
+  const o={kg:moyenneDe(A,"kg"), dkg:moyenneDe(A,"kg")-moyenneDe(B,"kg")};
+  ["fat","muscle"].forEach(k=>{ const a=A.filter(x=>x[k]!=null), b=B.filter(x=>x[k]!=null); if(a.length>2&&b.length>2) o[k]=moyenneDe(a,k)-moyenneDe(b,k); });
+  return o;
+}
+function quatreSemaines(){
+  const n=DATA.history.filter(h=>Date.now()-h.d<MOIS).length, o=[];
+  o.push(["Régularité",n?pl(n,"séance"):"Pas de séance",n>=8?"Deux par semaine, c'est le bon rythme.":"Vise deux par semaine, même courtes."]);
+  const noms=[...new Set(PROGRAM.flatMap(p=>vrais(p).map(e=>e.n)))], c=noms.map(x=>[x,comparer(x)]).filter(x=>x[1]);
+  const monte=c.filter(x=>x[1]==="monte").map(x=>x[0]), baisse=c.filter(x=>x[1]==="baisse").map(x=>x[0]);
+  o.push(!c.length?["Charges","Pas encore de comparaison","Il faut deux séances complètes du même type. Les séances de reprise sont légères exprès, elles ne comptent pas."]
+    :["Charges",(monte.length?`${pl(monte.length,"exercice")} ${monte.length>1?"montent":"monte"}`:"Stables")+(baisse.length?`, ${baisse.length} baisse${baisse.length>1?"nt":""}`:""),
+      [monte.length?"En hausse : "+monte.slice(0,3).join(", ")+"."
+        :"Les charges tiennent.",baisse.length?`En baisse : ${baisse[0]}. Garde la même charge et prends tout ton repos.`:""].join(" ").trim()]);
+  const m=muscles28();
+  if(m.peu) o.push(["Muscles","Pas encore assez de séances",`Encore ${pl(m.peu,"séance")} pour voir l'équilibre du mois.`]);
+  else if(m.vides.length){
+    const s=PROGRAM.find(p=>p.ex.some(e=>e.load!=="none"&&m.vides[0][1].test(e.mus||"")));
+    o.push(["Muscles","Pas encore travaillé : "+m.vides.map(x=>x[0]).join(", "),s?`La séance ${s.id} s'en occupe.`:""]);
+  } else o.push(["Muscles","Tout le corps a travaillé",m.pousse>m.tire?"Tu pousses plus que tu ne tires. Ne saute pas la séance B.":`${m.tire} séries de tirage, ${m.pousse} de poussée.`]);
+  const w=poids28();
+  if(!w) o.push(["Poids","Pas encore de tendance","Pèse-toi 2 ou 3 matins par semaine, à jeun. Une pesée seule ne dit rien."]);
+  else if(w.rupture) o.push(["Poids","Ta balance a peut-être changé","Le muscle mesuré saute d'un coup. Dans Réglages, Balance, choisis la date à partir de laquelle compter."]);
+  else{
+    const s=v=>`${kilo(Math.abs(v))} kg de ${v>0?"plus":"moins"}`, i=[["fat","graisse"],["muscle","muscle"]].filter(([k])=>w[k]!=null&&Math.abs(w[k])>=1).map(([k,x])=>`${x}, ${s(w[k])}`);
+    o.push(["Poids",Math.abs(w.dkg)<0.5?`Stable, ${kilo(w.kg)} kg en moyenne`:`${s(w.dkg)}, en moyenne`,
+      "Deux dernières semaines comparées aux deux d'avant."+(i.length?` Indice, pas mesure : ${i.join(" ; ")}.`:"")]);
+  }
+  return o;
+}
+
+/* ---- les quatre tests ---- */
+const MUR={facile:"Facile",difficile:"En forçant",impossible:"Impossible"}, DELAI_TESTS=56*JOUR;
+const testValide=t=>estObjet(t)&&nombre(t.d)&&t.d>0&&(t.mur==null||MUR.hasOwnProperty(t.mur))
+  &&["sec","kg","g","dr","maj"].every(k=>t[k]==null||(nombre(t[k])&&t[k]>=0));
+/* Un résultat par jour, le plus récemment corrigé. */
+function fusionTests(a,b){
+  const m={}; [].concat(a||[],b||[]).filter(testValide).forEach(t=>{ const k=minuit(t.d); if(!m[k]||(t.maj||0)>(m[k].maj||0)) m[k]=t; });
+  return Object.values(m).sort((x,y)=>y.d-x.d);
+}
+function etatTests(){
+  const t=DATA.tests[0]; if(!t) return "À faire une première fois, 10 minutes";
+  return Date.now()-t.d>=DELAI_TESTS?"À refaire, pour comparer":"Faits le "+jour(t.d);
+}
+
+/* ---- écrans ---- */
+const blocPoints=l=>`<ul class="points">${l.map(x=>`<li class="${x.bien?"bien":""}"><b>${esc(x.t)}</b><span>${esc(x.x)}</span></li>`).join("")}</ul>`;
+const blocProps=(h,l)=>l.map(x=>`<div class="prop"><b>${esc(x.titre)}</b><p>${esc(x.quoi)}</p><span>${esc(x.raison)}</span>
+    <button class="lien" data-pourquoi="${esc(x.cle)}" data-d="${h.d}">Voir pourquoi</button>
+    ${x.etat?`<div class="deux"><strong>${x.etat==="ok"?"Accepté":"Gardé comme avant"}</strong><button class="lien" data-prop="${esc(x.cle)}" data-d="${h.d}" data-etat="">${x.etat==="ok"?"Annuler":"Changer d'avis"}</button></div>`:boutonsProp(h,x)}</div>`).join("");
+const boutonsProp=(h,x)=>`<div class="choix2"><button class="oui" data-prop="${esc(x.cle)}" data-d="${h.d}" data-etat="ok">Accepter</button><button data-prop="${esc(x.cle)}" data-d="${h.d}" data-etat="non">Garder</button></div>`;
+function rienAChanger(h){
+  const r=repriseEnCours();
+  if(r&&!r.refusee) return h.leger&&h.avis==="dur"?"La prochaine séance reste légère. Garde plus de répétitions en réserve."
+    :r.corps?"La séance de reprise garde les mêmes charges.":"La prochaine séance reste légère.";
+  return "Rien à changer. Une hausse arrive quand toutes les séries d'un exercice passent, deux séances de suite.";
+}
+const blocSuite=h=>{ const l=propositions(h);
+  return `<div class="group-h">Pour la prochaine fois</div>${l.length?`<p class="empty" style="padding-top:0">Rien ne change sans ton accord.</p>`+blocProps(h,l):`<p class="empty" style="padding-top:0">${rienAChanger(h)}</p>`}`; };
+
+function renderCoach(){
+  const h=DATA.history[0];
+  view.innerHTML=`
+  <h1 class="page">Coach</h1>
+  ${h?`<p class="sous">${esc(appel(h.id,h.name))}, faite ${["aujourd'hui","hier"][joursDepuis(h.d)]||"le "+new Date(h.d).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})}.</p>
+  <div class="group-h">Ce que je retiens</div>${blocPoints(retenir(h))}
+  ${blocSuite(h)}`:`<p class="sous">Fais une première séance, même courte. L'analyse apparaîtra ici.</p>`}
+  <div class="group-h">Sur 4 semaines</div>
+  ${quatreSemaines().map(([a,b,c])=>`<div class="fait"><span>${a}</span><b>${esc(b)}</b><span>${esc(c)}</span></div>`).join("")}
+  <button class="ligne fin-liste" data-nav="conseils" style="margin-top:22px"><b>Conseils, tests et prudence</b><span></span><span class="so">Tests : ${etatTests().replace(/^./,c=>c.toLowerCase())}</span></button>
+  ${nav("coach")}`;
+}
+function renderPourquoi(){
+  const h=DATA.history.find(x=>x.d===ecran.d), x=h&&propositions(h).find(q=>q.cle===ecran.cle);
+  if(!x){ ecran={k:"coach"}; return renderCoach(); }
+  const u=x.n?DATA.history.filter(q=>q.d<=h.d&&q.id===h.id&&!q.leger&&seriesDe(q,x.n).length).slice(0,2):[];
+  view.innerHTML=`<div class="haut"><button class="lien" id="ferme-fiche">${ic("retour")}Retour</button></div>
+  <h1>${esc(x.titre)}</h1><p class="texte">${esc(x.quoi)}</p>
+  ${u.length?`<div class="group-h">${u.length>1?"Tes deux dernières séances":"Ta dernière séance"}</div>${u.map(q=>{ const s=seriesDe(q,x.n), r=reposDe(s);
+    return `<div class="ligne"><b>${detailSeries(s)}</b><span class="dr">${jour(q.d)}</span>${r?`<span class="so">Repos : ${r.fait} s en moyenne, pour ${r.prevu} prévues</span>`:""}</div>`; }).join("")}`:""}
+  <div class="group-h">Ce que j'en déduis</div><p class="texte" style="margin:0">${esc(x.raison)} ${esc(x.deduit)}</p>
+  <div class="group-h">Ce qui change</div>${(x.n?[`${x.n} : ${x.quoi[0].toLowerCase()+x.quoi.slice(1)}`]:[]).concat(x.lignes||[]).map(l=>`<p class="texte" style="margin:0 0 8px">${esc(l)}</p>`).join("")}
+  ${x.etat?`<button class="second" style="margin-top:16px" data-prop="${esc(x.cle)}" data-d="${h.d}" data-etat="">${x.etat==="ok"?"Annuler ce changement":"Changer d'avis"}</button>`:boutonsProp(h,x)}`;
+}
+function renderConseils(){
+  const d=(t,l)=>`<details><summary>${t}</summary>${l.map(x=>`<p class="texte" style="margin:0 0 10px">${x}</p>`).join("")}</details>`;
+  view.innerHTML=`${retour("coach","Coach")}<h1>Conseils, tests, prudence</h1>
+  <div style="margin-top:16px"><button class="ligne" data-nav="prudence"><b style="color:var(--hot)">Quand arrêter, quand consulter</b><span></span><span class="so">À lire avant de reprendre</span></button>
+  <button class="ligne" data-nav="tests"><b>Les quatre tests</b><span></span><span class="so">${etatTests()}</span></button></div>
+  ${d("Courbatures et repos",["Légères et parties en 48 heures : continue comme prévu.","Encore fortes le jour de la séance : décale d'un jour, puis refais la même séance sans rien ajouter.","Prends tout ton repos entre les séries.","Garde 3 ou 4 répétitions en réserve pendant la reprise, puis 2."])}
+  ${d("Au bureau",["Deux minutes d'élastique par jour : 15 à 20 écartements, bras tendus, épaules basses.","Le haut de l'écran proche de la hauteur des yeux. Surélève un portable et ajoute un clavier.","Change de position toutes les 30 à 45 minutes."])}
+  ${d("Se peser",["Le matin, à jeun, après les toilettes, 2 ou 3 fois par semaine.","Le poids est fiable. La graisse et le muscle sont des estimations."])}
+  ${nav("coach")}`;
+}
+function renderPrudence(){
+  const b=(t,x,c)=>`<div class="fait"><b${c?' style="color:var(--hot)"':""}>${t}</b><p>${x}</p></div>`;
+  view.innerHTML=`${retour("conseils","Conseils")}<h1>Prudence</h1><p class="sous" style="margin-bottom:16px">L'app ne pose pas de diagnostic et ne lit pas ton pouls.</p>
+  ${b("Appelle le 15","Douleur dans la poitrine, malaise, ou essoufflement au repos.",1)}
+  ${b("Vois un médecin le jour même","Urines couleur thé ou cola, ou douleurs musculaires bien plus fortes que prévu.",1)}
+  ${b("Vois un médecin sans tarder","Fourmillements ou perte de force dans un bras ou une main, ou douleur qui réveille la nuit.")}
+  ${b("Vois un kiné","Épaule qui se bloque ou claque avec douleur, gêne qui dure plus de deux à trois semaines, ou tête au mur impossible.")}
+  ${b("Avant de reprendre après un long arrêt","Prends ton pouls trois matins, assis depuis 5 minutes, pendant 60 secondes. Plus de 100 au moins deux matins : vois un médecin avant la musculation. Plus de 120, confirmé après 10 minutes assis : pas de sport, et appelle un médecin le jour même.")}
+  ${b("Pendant un exercice","Douleur vive à une articulation : arrête.")}
+  ${nav("coach")}`;
+}
+function renderTests(){
+  const l=DATA.tests, tri=l.slice().reverse();
+  const val=(ok,f)=>{ const u=tri.filter(ok); return u.length?{v:f(u[u.length-1]),deb:u.length>1?f(u[0]):""}:null; };
+  const t0=l.find(t=>t.kg!=null&&(t.g!=null||t.dr!=null));
+  const bloc=(t,x,r)=>`<div class="fait test"><b>${t}</b><strong>${r?esc(r.v):"À faire"}</strong><p>${x}</p>${r&&r.deb?`<span>Au début : ${esc(r.deb)}</span>`:""}</div>`;
+  view.innerHTML=`${retour("conseils","Conseils")}<h1>Les quatre tests</h1>
+  <p class="sous" style="margin-bottom:16px">10 minutes, un jour sans courbatures. Tu te compares à toi-même, ce n'est pas un diagnostic. Arrête un test s'il fait mal.</p>
+  ${bloc("Dos au mur","Talons à 5 cm du mur, fesses et haut du dos en contact. Pose l'arrière de la tête sans lever le menton.",val(t=>t.mur,t=>MUR[t.mur]))}
+  ${bloc("Bras en T","À plat ventre, front posé, bras écartés, pouces au plafond. Décolle les bras de 2 à 3 cm et tiens. Stop quand les épaules montent vers les oreilles.",val(t=>t.sec!=null,t=>t.sec+" s"))}
+  ${bloc("Rowing à un bras","Le même haltère à chaque test. Arrête-toi à 3 répétitions de la fin.",val(t=>t0&&t.kg===t0.kg&&(t.g!=null||t.dr!=null),t=>`${t.g??"-"} et ${t.dr??"-"} à ${fmt(t.kg)} kg`))}
+  ${bloc("Photo de profil","Téléphone à hauteur d'épaule, à 2 m. Marche sur place, puis tiens-toi comme d'habitude. Garde la photo dans ton téléphone, l'app ne la reçoit pas.",val(t=>t.photo,t=>jour(t.d)))}
+  <button class="solid" data-nav="testsaisie" style="margin-top:20px">Noter mes résultats</button>
+  ${nav("coach")}`;
+}
+function renderTestSaisie(){
+  const t=DATA.tests.find(x=>minuit(x.d)===minuit(Date.now()))||{};
+  const n=(id,l,v,u)=>`<div class="gline"><label for="${id}">${l}</label><input type="number" id="${id}" value="${v??""}" min="0" step="${id==="t-kg"?"0.5":"1"}" inputmode="decimal"><em>${u}</em></div>`;
+  view.innerHTML=`${retour("tests","Les quatre tests")}<h1>Noter mes résultats</h1><p class="sous" style="margin-bottom:16px">Aujourd'hui. Laisse vide ce que tu n'as pas fait.</p>
+  <div class="gline"><label for="t-mur">Tête au mur</label><select id="t-mur"><option value="">Pas fait</option>${Object.keys(MUR).map(k=>`<option value="${k}"${t.mur===k?" selected":""}>${MUR[k]}</option>`).join("")}</select></div>
+  ${n("t-sec","Bras en T",t.sec,"s")}${n("t-kg","Rowing, charge",t.kg,"kg")}${n("t-g","Rowing, à gauche",t.g,"rép.")}${n("t-dr","Rowing, à droite",t.dr,"rép.")}
+  <div class="gline"><label for="t-photo">Photo de profil</label><select id="t-photo"><option value="">Pas faite</option><option value="1"${t.photo?" selected":""}>Faite</option></select></div>
+  <button class="solid" id="t-save" style="margin-top:20px">Enregistrer</button>${nav("coach")}`;
+}
+function noterTests(){
+  const v=id=>{ const x=el(id).value.trim(); return x===""||!(+x>=0)?null:+x; };
+  const t={d:Date.now(),maj:Date.now(),mur:el("t-mur").value||null,sec:v("t-sec"),kg:v("t-kg"),g:v("t-g"),dr:v("t-dr"),photo:!!el("t-photo").value};
+  if((t.g!=null||t.dr!=null)&&t.kg==null) return toast("Indique la charge du rowing");
+  if(!t.mur&&t.sec==null&&t.g==null&&t.dr==null&&!t.photo) return toast("Note au moins un résultat");
+  DATA.tests=fusionTests([t],DATA.tests); save(); toast("Résultats enregistrés"); aller("tests");
+}
+
+function donnerAvis(a){ const h=vivant(ecran.h); h.avis=a; h.maj=Date.now(); save(); }
+
 
 function renderDone(d,frais=true){
+  d=vivant(d);
   const b=bilan(d), corps=volumeCorps(d.log,d.d||Date.now()), n=[...new Set((d.log||[]).filter(l=>l.load!=="none").map(l=>l.n))].length;
   const pct=b&&b.taux!=null?Math.round(b.taux*100):null;
   const detail=`
@@ -2575,12 +2897,11 @@ function renderDone(d,frais=true){
   view.innerHTML=`
   <h1 class="grand" style="padding-top:32px;margin:0">C'est fait.</h1>
   <p class="sous">${d.mins} minute${d.mins>1?"s":""}, ${pl(n,"exercice")}</p>
-  <div class="bravo">${esc(progres(d))}</div>
-  <div class="group-h">${titreMois()}</div>${mois()}
-  <div class="group-h" style="padding-bottom:0">Comment c'était ?</div>
-  <p class="empty" style="padding-top:2px">La prochaine séance s'adapte.</p>
+  <div class="group-h" style="margin-top:24px">Comment c'était ?</div>
   <div class="trois">${[["facile","Trop facile"],["bien","Bien"],["dur","Trop dur"]].map(([k,t])=>`<button data-avis="${k}" aria-pressed="${d.avis===k}">${t}</button>`).join("")}</div>
-  ${suiteAvis(d)}
+  <div class="group-h">Ce que je retiens</div>${blocPoints(retenir(d))}
+  ${blocSuite(d)}
+  <div class="group-h">${titreMois()}</div>${mois()}
   <p class="empty" style="margin-top:14px">Ensuite : ${esc(appel(s.id,s.name)).replace("Séance","séance")}. Laisse au moins un jour entre les deux.</p>
   <details><summary>Ce que tu as fait</summary>${detail}</details>
   ${persistent?"":`<p class="stop">Le stockage n'a pas répondu : cette séance ne sera pas retrouvée à la prochaine ouverture. Exporte-la depuis Réglages, Sauvegarde.</p>`}
@@ -2673,6 +2994,14 @@ function surClic(ev){
   if(b.id==="g-import"){ return el("g-file").click(); }
   if(b.id==="g-save"){ readGear(); buildLoads(); save(); toast("Matériel enregistré"); return aller("reglages"); }
   if(b.dataset.avis){ donnerAvis(b.dataset.avis); return render(); }
+  if(b.dataset.pourquoi) return aller("pourquoi",{cle:b.dataset.pourquoi,d:+b.dataset.d});
+  if(b.dataset.prop){
+    const h=DATA.history.find(x=>x.d===+b.dataset.d), etat=b.dataset.etat||null; if(!h) return render();
+    repondre(h,b.dataset.prop,etat);
+    toast(etat==="ok"?"C'est noté pour la prochaine fois":etat?"Rien ne change":"Réponse annulée");
+    return ecran.k==="pourquoi"&&etat?revenir():render();
+  }
+  if(b.id==="t-save") return noterTests();
   if(b.dataset.bilan){
     const h=DATA.history.find(x=>x.d===+b.dataset.bilan);
     if(h) return aller("bilan",{h,frais:false});
