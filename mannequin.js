@@ -44,17 +44,38 @@ function lire(buf){
   const poids=new Uint8Array(buf,o,j.v*4); o+=j.v*4;
   const tri=new Uint16Array(buf,o,j.t*3); o+=j.t*6; cale();
   const poses=new Int16Array(buf,o);
-  const P=new Float32Array(j.v*3); for(let i=0;i<P.length;i++) P[i]=pos[i]/32767*j.ech;
-  const N=new Float32Array(j.v*3);
+  const P0=new Float32Array(j.v*3); for(let i=0;i<P0.length;i++) P0[i]=pos[i]/32767*j.ech;
+  return {...j,P0,P:P0,N:normales(P0,tri),osv:os,poids,tri,poses};
+}
+function normales(P,tri){
+  const N=new Float32Array(P.length);
   for(let t=0;t<tri.length;t+=3){
     const a=tri[t]*3,b=tri[t+1]*3,c=tri[t+2]*3;
     const u=[P[b]-P[a],P[b+1]-P[a+1],P[b+2]-P[a+2]], v=[P[c]-P[a],P[c+1]-P[a+1],P[c+2]-P[a+2]], k=croix(u,v);
     for(const s of [a,b,c]){N[s]+=k[0];N[s+1]+=k[1];N[s+2]+=k[2]}
   }
   for(let i=0;i<N.length;i+=3){const k=unit([N[i],N[i+1],N[i+2]]);N[i]=k[0];N[i+1]=k[1];N[i+2]=k[2]}
-  return {...j,P,N,osv:os,poids,tri,poses};
+  return N;
 }
-const charger=()=>chargement||(chargement=fetch("gestes/mannequin.bin").then(r=>{if(!r.ok) throw 0;return r.arrayBuffer()}).then(b=>data=lire(b)));
+/* Le corps suit l'évolution de l'utilisateur : `formes.bin` tient quatre corps (étapes
+   0, 5, 10 et 15), en décalages par sommet, et on glisse de l'un à l'autre. Les
+   articulations, les mains et les pieds ne bougent pas : gestes, prises et appuis
+   restent exacts. Sans ce fichier, ou sans étape, c'est le corps d'origine. */
+let formes=null, etape=-1, forme=-1;
+function mouler(){
+  if(!formes||forme===etape) return false;
+  forme=etape;
+  if(etape<0) data.P=data.P0;
+  else {
+    const L=data.P0.length, x=Math.min(3,etape/5), a=Math.min(2,Math.floor(x)), t=x-a, k=formes.pas, d=formes.d;
+    data.P=data.P0.map((p,i)=>p+k*mix(d[a*L+i],d[(a+1)*L+i],t));
+  }
+  data.N=normales(data.P,data.tri);
+  return true;
+}
+const chargerFormes=()=>fetch("gestes/formes.bin").then(r=>{if(!r.ok) throw 0;return r.arrayBuffer()})
+  .then(b=>{const d=new Int8Array(b,8);if(d.length===data.v*12) formes={pas:new DataView(b).getFloat32(0,true)/127,d}}).catch(()=>{});
+const charger=()=>chargement||(chargement=fetch("gestes/mannequin.bin").then(r=>{if(!r.ok) throw 0;return r.arrayBuffer()}).then(b=>{data=lire(b);return chargerFormes()}));
 
 /* ---------- maillage posé ---------- */
 /* Position `f` du geste : chaque sommet suit jusqu'à quatre os. */
@@ -135,7 +156,7 @@ function monterGeste(k){
   /* couleurs : le rouge suit les muscles, repérés sur le corps au repos */
   const C=new Uint8Array(total*4), [nv,ns]=data.parts, fort=hexa(ROUGE), pale=hexa(PALE);
   for(let i=0;i<data.v;i++){
-    let c=hexa(TEINTES[i<nv?0:1]); const x=data.P[i*3], y=data.P[i*3+1], z=data.P[i*3+2], ax=Math.abs(x);
+    let c=hexa(TEINTES[i<nv?0:1]); const x=data.P0[i*3], y=data.P0[i*3+1], z=data.P0[i*3+2], ax=Math.abs(x);
     if(i<nv+ns) for(const [l,t] of [[ex.g,pale],[ex.f,fort]]) for(const m of l) for(const e of data.mus[m]){
       const d=Math.hypot((ax-e[0])/e[3],(y-e[1])/e[4],(z-e[2])/e[5]); let w=Math.max(0,Math.min(1,(1.12-d)/.24));
       w=w*w*(3-2*w); if(ex.un) w*=1-Math.max(0,Math.min(1,(x+.02)/.04));
@@ -276,7 +297,8 @@ function poser(f){
   const k=f.dataset.geste; if(!data||!data.ex[k]) return;
   try{
     if(!gl&&(essaye||!ouvrir())){essaye=true;return}
-    if(geste!==k){geste=k;envoyer(monterGeste(k));temps=0;elan=0}
+    etape=f.dataset.corps?+f.dataset.corps:-1;
+    if(mouler()||geste!==k){geste=k;envoyer(monterGeste(k));temps=0;elan=0}
     if(!angles[k]) angles[k]=(VUES[k]||[-55,16]).slice(0,2);
     if(fig!==f) f.appendChild(toile);
     fig=f; marche=f.getAttribute("aria-pressed")!=="false"; if(!marche&&!temps) temps=600+440;
@@ -308,5 +330,5 @@ if("MutationObserver" in window) addEventListener("DOMContentLoaded",()=>{new Mu
 addEventListener("resize",()=>{sale=true});
 return {tourner:()=>{elan=0;tourner(45,0)},pause:p=>{marche=!p;sale=true},
   /* pour les outils de contrôle : poser une vue précise */
-  regler:(az,h,ms)=>{angles[geste]=[az,h];marche=false;temps=ms;dessiner()},camera:(k,az,h,r)=>camera(monterGeste(k).bouts,k,az,h,r),charger,poser,etat:()=>({geste,temps,angle:[...(angles[geste]||[])],marche}),get geste(){return geste}};
+  regler:(az,h,ms)=>{angles[geste]=[az,h];marche=false;temps=ms;dessiner()},camera:(k,az,h,r)=>camera(monterGeste(k).bouts,k,az,h,r),charger,poser,etat:()=>({corps:forme,geste,temps,angle:[...(angles[geste]||[])],marche}),get geste(){return geste}};
 })();
