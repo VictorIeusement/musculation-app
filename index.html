@@ -811,8 +811,8 @@ function figureDe(e,cls){
     return `<div class="fig accueil"><img src="${imageDe(e.geste,true)}" width="600" height="450" alt="${esc(alt)}"></div>`;
   const f=calme(), img=(a,arret)=>`<img src="${imageDe(e.geste,arret)}" width="600" height="450" alt="${a}">`;
   return `<div class="tour">`+(fixe
-    ?`<div class="fig ${cls||""}" data-geste="${e.geste}" data-corps="${etapeDe(DATA.history.length)}">${img(esc(alt),true)}</div>`
-    :`<button class="fig ${cls||""}" data-geste="${e.geste}" data-corps="${etapeDe(DATA.history.length)}" data-anim="${e.geste}" aria-pressed="${!f}" aria-label="${esc(alt)}. Toucher pour arrêter ou relancer.">${img("",f)}</button>`)
+    ?`<div class="fig ${cls||""}" data-geste="${e.geste}" data-corps="${etapeDe(comptees())}">${img(esc(alt),true)}</div>`
+    :`<button class="fig ${cls||""}" data-geste="${e.geste}" data-corps="${etapeDe(comptees())}" data-anim="${e.geste}" aria-pressed="${!f}" aria-label="${esc(alt)}. Toucher pour arrêter ou relancer.">${img("",f)}</button>`)
     +`<button class="pivot" data-pivot aria-label="Tourner autour du mannequin">${ic("tourner",28)}</button><span class="glisse" aria-hidden="true">Glisse pour tourner</span></div>`;
 }
 /* L'aide « Glisse pour tourner » disparaît une fois le geste compris. */
@@ -3282,6 +3282,10 @@ function noterTests(){
    Seules les récompenses choisies vont dans `DATA.prix`, par palier et datées.
    ========================================================= */
 const PAR_ETAPE=3, ETAPES=15, PALIERS=[6,12,24,36];
+/* Le compteur part de la reprise du 29 décembre 2026, choix de l'utilisateur. Les séances
+   d'avant restent dans l'historique, le Suivi et les calculs de charge. */
+const DEPART=new Date(2026,11,29).getTime();
+const comptees=()=>DATA.history.filter(h=>h.d>=DEPART).length;
 const etapeDe=n=>Math.min(ETAPES,Math.floor(n/PAR_ETAPE));
 const corpsDe=(k,dos)=>`gestes/evolution-${k}-${dos?"dos":"face"}.webp`;
 const prixValide=x=>estObjet(x)&&nombre(x.d)&&typeof x.t==="string";
@@ -3296,14 +3300,14 @@ function resteEtape(n){
   return etapeDe(n)>=ETAPES?"Il est allé au bout. Toi, tu continues.":`Encore ${pl(PAR_ETAPE-n%PAR_ETAPE,"séance")} et il change.`;
 }
 function carteEvolution(){
-  const n=DATA.history.length, k=etapeDe(n);
+  const n=comptees(), k=etapeDe(n);
   return `<button class="evo" data-evolution><img src="${corpsDe(k)}" alt="">
     <span><b>${k?nomEtape(k):"Ton mannequin"}</b><span class="jauge"><i style="width:${Math.min(100,n/(ETAPES*PAR_ETAPE)*100).toFixed(1)}%"></i></span><em>${resteEtape(n)}</em></span></button>`;
 }
 /* À la fin d'une séance : le départ et maintenant si l'étape vient de changer (d'une
    étape à la suivante, l'écart se verrait à peine), et la récompense si un palier vient de tomber. */
 function finEvolution(){
-  const n=DATA.history.length, k=etapeDe(n), pal=PALIERS.includes(n);
+  const n=comptees(), k=etapeDe(n), pal=PALIERS.includes(n);
   const change=k&&n%PAR_ETAPE===0&&n<=ETAPES*PAR_ETAPE;
   return (change?`<div class="group-h">Ton mannequin a changé</div>
     <div class="avap">${[[0,"Au départ"],[k,"Maintenant"]].map(([e,t])=>`<figure><img class="corps" src="${corpsDe(e)}" alt=""><figcaption>${t}</figcaption></figure>`).join("")}</div>
@@ -3313,7 +3317,7 @@ function finEvolution(){
 }
 /* On remonte jusqu'au départ, jamais plus loin que l'étape atteinte : la suite se découvre. */
 function renderEvolution(){
-  const n=DATA.history.length, ici=etapeDe(n), k=Math.min(ici,ecran.etape??ici), dos=!!ecran.dos;
+  const n=comptees(), ici=etapeDe(n), k=Math.min(ici,ecran.etape??ici), dos=!!ecran.dos;
   const fleche=(v,nom,cl)=>`<button data-etape="${v}" class="${cl}" aria-label="${nom}"${v<0||v>ici?" disabled":""}>${ic("retour",26)}</button>`;
   view.innerHTML=`
   <div class="haut"><button class="lien" id="ferme-fiche">${ic("retour")}Retour</button></div>
@@ -3327,7 +3331,7 @@ function renderEvolution(){
   <div class="group-h">Tes récompenses</div>
   ${PALIERS.map(p=>`<button class="ligne" data-palier="${p}"><b>${p} séances</b><span class="dr">${n>=p?"<strong>Atteint</strong>":"encore "+(p-n)}</span>
     <span class="so"${prixDe(p)?"":` style="color:var(--signal);font-weight:600"`}>${prixDe(p)?esc(prixDe(p)):"Choisir ma récompense"}</span></button>`).join("")}
-  <p class="fin-liste empty">Il change toutes les ${PAR_ETAPE} séances, même légères ou de 15 minutes. Une pause ne le fait jamais reculer. C'est un jeu, pas une mesure de ton corps.</p>
+  <p class="fin-liste empty">Il compte tes séances depuis le 29 décembre 2026 et change toutes les ${PAR_ETAPE} séances, même légères ou de 15 minutes. Une pause ne le fait jamais reculer. C'est un jeu, pas une mesure de ton corps.</p>
   ${nav("suivi")}`;
 }
 function renderPalier(){

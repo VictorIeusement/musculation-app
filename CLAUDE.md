@@ -256,7 +256,8 @@ Le `<script>` principal est découpé en sections numérotées en commentaires :
    déclenché ni masqué par un calcul. Aucune donnée de santé dans le code.
 
 6 ter. ÉVOLUTION — le mannequin gagne une étape toutes les trois séances (`etapeDe()`),
-   légères et courtes comprises. L'étape se déduit de l'historique et ne s'enregistre pas ;
+   légères et courtes comprises, comptées par `comptees()` depuis `DEPART` (29/12/2026, sa
+   reprise), jamais par `DATA.history.length`. L'étape se déduit de l'historique et ne s'enregistre pas ;
    une pause ne le fait jamais reculer. Les récompenses des paliers (6, 12, 24, 36), écrites
    par l'utilisateur, vont dans `DATA.prix`, datées et réunies par `fusionPrix()`.
    L'écran ne montre pas les étapes à venir. C'est un jeu, jamais une mesure du corps.
